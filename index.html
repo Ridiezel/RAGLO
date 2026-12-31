@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gem Hunter</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<style>body{margin:0;padding:12px;font:17px system-ui;background:#120d22;color:#fff}video{width:100%;height:72vh;object-fit:cover;background:#000;border-radius:12px}#bar{margin-top:-90px;position:relative;text-align:center;text-shadow:0 0 6px #000;min-height:90px}video.hit{outline:8px solid #3dff8a}button{width:100%;padding:14px;font-size:19px;border:0;border-radius:12px;background:#6d3df5;color:#fff}textarea{width:100%;box-sizing:border-box;height:150px}li{margin:12px 0}img{width:90px;border-radius:8px;vertical-align:middle;margin-right:10px}#s{font-size:22px;font-weight:700}</style>
+</head><body>
+<video id="v" playsinline muted></video>
+<div id="bar"><p id="s">Loading…</p></div>
+<button id="b" disabled>Loading…</button>
+<p id="score"></p>
+<ul id="list"></ul>
+<details><summary>Designs to hunt (one per line)</summary><textarea id="de">a vintage band tour t-shirt
+a faded vintage graphic sweatshirt
+a vintage racing jacket with patches
+an embroidered souvenir jacket
+a western shirt with pearl snap buttons
+a hand-knit patterned wool sweater
+a retro patterned fleece pullover
+a vintage sports team starter jacket
+a leather jacket</textarea></details>
+<details><summary>Brands to read on tags</summary><textarea id="br">carhartt
+patagonia
+arc'teryx
+pendleton
+filson
+ralph lauren
+harley davidson</textarea></details>
+<script type="module">
+import {AutoProcessor,AutoTokenizer,CLIPTextModelWithProjection,CLIPVisionModelWithProjection,RawImage} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2';
+const $=id=>document.getElementById(id);
+const v=$('v'),b=$('b'),s=$('s');
+for(const id of ['de','br']){
+  try{const x=localStorage.getItem(id);if(x)$(id).value=x}catch{}
+  $(id).onchange=()=>{if(id==='de'&&txt)learn();try{localStorage.setItem(id,$(id).value)}catch{}};
+}
+const lines=id=>$(id).value.split('\n').map(x=>x.trim()).filter(Boolean);
+const plain=['a plain solid color t-shirt','a plain basic sweatshirt','a plain polo shirt','an ordinary button-up shirt','a cheap modern printed t-shirt','ordinary pants','a room, a shelf, a person\'s face or a random object'];
+let on=false,ocr,last='',saved=new Map(),audio;
+function beep(){
+  if(!audio)return;
+  const o=audio.createOscillator();o.frequency.value=880;o.connect(audio.destination);o.start();o.stop(audio.currentTime+.2);
+}
+const c=document.createElement('canvas');
+const clean=t=>t.toLowerCase().replace(/[^a-z]/g,'');
+let hits=[];try{hits=JSON.parse(localStorage.getItem('hits'))||[]}catch{}
+function keep(){try{localStorage.setItem('hits',JSON.stringify(hits))}catch{}}
+function draw(){
+  const n=x=>hits.filter(h=>h.verdict===x).length;
+  $('score').textContent=hits.length?n('Good call')+' good, '+n('False alarm')+' false alarms':'';
+  $('list').replaceChildren();
+  for(const hit of hits){
+  const li=document.createElement('li'),img=new Image();
+  img.src=hit.img;
+  li.append(img,hit.text,document.createElement('br'));
+  const q=encodeURIComponent(hit.key.replace(/^(a|an) /,''));
+  for(const [site,url] of [
+    ['eBay sold','https://www.ebay.com/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw='],
+    ['Poshmark','https://poshmark.com/search?query='],
+    ['Depop','https://www.depop.com/search/?q='],
+    ['Mercari','https://www.mercari.com/search/?keyword=']]){
+    const link=document.createElement('a');
+    link.href=url+q;link.target='_blank';link.rel='noopener';link.textContent=site;
+    link.style.cssText='display:inline-block;margin:8px 14px 0 0;color:#b9a0ff';
+    li.append(link);
+  }
+  for(const choice of ['Good call','False alarm']){
+    const btn=document.createElement('button');btn.textContent=(hit.verdict===choice?'✓ ':'')+choice;
+    btn.style.cssText='width:48%;margin:8px 2% 0 0;font-size:16px;padding:10px';
+    btn.onclick=()=>{hit.verdict=choice;keep();draw()};
+    li.append(btn);
+  }
+  $('list').append(li);
+  }
+}
+draw();
+function alertGem(key,text){
+  if(Date.now()-(saved.get(key)||0)<20000)return;
+  saved.set(key,Date.now());
+  beep();v.classList.add('hit');setTimeout(()=>v.classList.remove('hit'),2000);
+  const t=document.createElement('canvas');t.width=240;t.height=240*c.height/c.width;
+  t.getContext('2d').drawImage(c,0,0,t.width,t.height);
+  hits.unshift({key,text,img:t.toDataURL('image/jpeg',.7),verdict:''});
+  hits=hits.slice(0,40);keep();draw();
+}
+const M='Xenova/clip-vit-base-patch32';
+let proc,tok,txt,vis,labels=[],vecs=[],reading=false;
+const unit=a=>{const n=Math.hypot(...a);return a.map(x=>x/n)};
+async function learn(){            // runs once, and again only if you edit the designs
+  labels=[...lines('de'),...plain];
+  const {text_embeds}=await txt(tok(labels.map(l=>'a photo of '+l),{padding:true,truncation:true}));
+  vecs=text_embeds.tolist().map(unit);
+}
+async function readTag(){          // slower, so it runs on the side
+  reading=true;
+  const copy=document.createElement('canvas');copy.width=c.width;copy.height=c.height;copy.getContext('2d').drawImage(c,0,0);
+  try{
+    const seen=clean((await ocr.recognize(copy)).data.text);
+    for(const name of lines('br'))if(clean(name)&&seen.includes(clean(name))){s.textContent='💎 Brand: '+name;alertGem(name,'Brand on tag: '+name)}
+  }finally{reading=false}
+}
+async function look(){
+  const {image_embeds}=await vis(await proc(RawImage.fromCanvas(c)));
+  const img=unit(image_embeds.tolist()[0]);
+  const e=vecs.map(t=>Math.exp(100*t.reduce((a,x,i)=>a+x*img[i],0)));
+  const i=e.indexOf(Math.max(...e));
+  return {label:labels[i],score:e[i]/e.reduce((a,x)=>a+x,0)};
+}
+async function step(){
+  const t0=performance.now();
+  if(!v.videoWidth)return;
+  const box=v.clientWidth/v.clientHeight||1;
+  const w=Math.min(v.videoWidth,v.videoHeight*box),h=Math.min(v.videoHeight,v.videoWidth/box);
+  const k=Math.min(1,1000/Math.max(w,h));
+  c.width=w*k;c.height=h*k;
+  c.getContext('2d').drawImage(v,(v.videoWidth-w)/2,(v.videoHeight-h)/2,w,h,0,0,c.width,c.height);
+  const top=await look();
+  const hit=lines('de').includes(top.label)&&top.score>0.4?top.label:'';
+  if(hit&&hit===last){s.textContent='💎 Check this: '+hit;alertGem(hit,hit+' ('+Math.round(top.score*100)+'% match)')}
+  else s.textContent='Scanning… '+((performance.now()-t0)/1000).toFixed(1)+'s per look';
+  last=hit;
+  if(ocr&&!reading)readTag().catch(()=>{});
+}
+async function loop(){
+  while(on){
+    try{await step()}catch(e){s.textContent='Scan hiccup: '+e.message}
+    await new Promise(r=>setTimeout(r,30));
+  }
+}
+b.onclick=async()=>{
+  audio??=new AudioContext();audio.resume();
+  if(on){on=false;b.textContent='Start scanning';return}
+  try{
+    if(!v.srcObject){v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920}}});await v.play()}
+    on=true;b.textContent='Stop';navigator.wakeLock?.request('screen').catch(()=>{});loop();
+  }catch{s.textContent='Allow camera access, then try again.'}
+};
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden||!v.srcObject)return;
+  on=false;v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null;b.textContent='Start scanning';
+});
+try{
+  const progress_callback=p=>{if(p.status==='progress'&&p.file.endsWith('.onnx'))s.textContent='Downloading recognizer '+Math.round(p.progress)+'%'};
+  proc=await AutoProcessor.from_pretrained(M);
+  tok=await AutoTokenizer.from_pretrained(M);
+  txt=await CLIPTextModelWithProjection.from_pretrained(M,{dtype:'q8',progress_callback});
+  try{  // phone graphics chip if available, much faster
+    if(!navigator.gpu)throw 0;
+    vis=await CLIPVisionModelWithProjection.from_pretrained(M,{device:'webgpu',dtype:'fp16',progress_callback});
+  }catch{vis=await CLIPVisionModelWithProjection.from_pretrained(M,{dtype:'q8',progress_callback})}
+  await learn();
+  try{ocr=await Tesseract.createWorker('eng')}catch{}
+  try{await vis(await proc(RawImage.fromCanvas(Object.assign(document.createElement('canvas'),{width:224,height:224}))))}
+  catch{vis=await CLIPVisionModelWithProjection.from_pretrained(M,{dtype:'q8',progress_callback})}
+  b.disabled=false;b.textContent='Start scanning';s.textContent=ocr?'Ready. Flip through the rack one piece at a time.':'Ready (design only, tag reader didn’t load).';
+}catch(e){b.textContent='Couldn’t load';s.textContent='Check your connection and reload. '+e.message}
+</script></body></html>
