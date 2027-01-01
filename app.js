@@ -2,7 +2,7 @@ const SRC={m:'Mustgo',e:'EasyFlip',u:'Underpriced',f:'FlipTip',c:'Closo'};
 const $=id=>document.getElementById(id),v=$('v'),usd=n=>'$'+Math.round(n).toLocaleString('en-US'),el=(t,s,c)=>{const e=document.createElement(t);if(s!=null)e.textContent=s;if(c)e.className=c;return e};
 const range=x=>x.low?' ('+usd(x.low)+' to '+usd(x.high)+')':'';
 const mem={get(k,d){try{return JSON.parse(localStorage.getItem('raglo-'+k))??d}catch{return d}},set(k,x){try{localStorage.setItem('raglo-'+k,JSON.stringify(x))}catch{}}};
-let DB=[],WIDE=[],worker,ready,on=false,type='',hits=[],last=null,mute={},sound,lock,turn=0,prev=null,idle=0,looks=[],told=null;
+let DB=[],WIDE=[],workers,ready,on=false,type='',hits=[],last=null,mute={},sound,lock,turn=0,prev=null,idle=0,looks=[],told=null;
 let log=mem.get('found',[]);
 
 const get=f=>fetch(f).then(r=>{if(!r.ok)throw Error();return r.json()});
@@ -39,7 +39,7 @@ function show(hit){
   c.append(p,no);return r;
 }
 function save(){log=log.slice(0,100);mem.set('found',log);$('clear').style.display=log.length?'block':'none';$('log').replaceChildren(...(log.length?log.map(x=>el('li',x.text)):[el('li','Nothing yet.','dim')]))}
-function note(hit){const r=price(hit),text=({gem:'GEM ',check:'Check ',skip:'Skip ',common:'Common: '}[r.level])+label(hit,r)+(r.use?.length?' '+usd(r.floor)+(usd(r.top)!==usd(r.floor)?' to '+usd(r.top):''):''),i=log.findIndex(x=>x.id===hit.id);if(i<0)log.unshift({id:hit.id,text});else log[i].text=text;save()}
+function note(hit){const r=price(hit),text=({gem:'GEM ',check:'Check ',skip:'Skip ',common:'Common: '}[r.level])+label(hit,r)+(r.use?.length?' '+usd(r.floor)+(usd(r.top)!==usd(r.floor)?' to '+usd(r.top):''):''),i=log.findIndex(x=>x.id===hit.id);if(i<0)log.unshift({id:hit.id,text,brand:hit.brand});else log[i].text=text;save()}
 save();$('clear').onclick=()=>{log=[];save()};
 
 function seen(hit){
@@ -54,7 +54,7 @@ function seen(hit){
     return true;
   }
   if(told&&now-told.t<3000)log=log.filter(x=>x.id!==told.id); // same tag, now recognized
-  told=null;looks=[];setType('');const next={...hit,id:now,t:now},r=show(next);note(next);if(r&&(r.level==='gem'||r.level==='check'))beep();return true;
+  told=null;looks=[];setType('');const old=log.find(x=>x.brand===key&&now-x.id<10000),next={...hit,id:old?old.id:now,t:now},r=show(next);note(next);if(!old&&r&&(r.level==='gem'||r.level==='check'))beep();return true;
 }
 
 // A tag that reads clearly but isn't a brand on either list: most likely something ordinary.
@@ -84,36 +84,73 @@ function plain(lines){
   const row=log.find(x=>x.id===me.id);if(row)row.text='Probably common: '+name;else log.unshift({id:me.id,text:'Probably common: '+name});save();
 }
 
-const tiny=document.createElement('canvas');tiny.width=32;tiny.height=24;const tg=tiny.getContext('2d',{willReadFrequently:true});
-function moved(){ // skips the heavy reading while the picture stays the same
-  tg.drawImage(v,0,0,32,24);const d=tg.getImageData(0,0,32,24).data;let s=0;
-  if(prev)for(let i=0;i<d.length;i+=4)s+=Math.abs(d[i]-prev[i])+Math.abs(d[i+1]-prev[i+1])+Math.abs(d[i+2]-prev[i+2]);
-  const go=!prev||s/2304>3;if(go)prev=d;return go;
+// Between looks, keep the sharpest picture of each thing the camera passes, so a quick sweep still gets read.
+const small=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d',{willReadFrequently:true})};
+const tg=small(32,24),sg=small(256,256);let shots=[],before=null,busy=false;
+const gap=(a,b)=>{let s=0;for(let i=0;i<a.length;i+=4)s+=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);return s/2304};
+function sharp(){ // edge strength in the middle of the picture, where the tag is
+  const W=v.videoWidth,H=v.videoHeight,n=Math.min(W,H)*.8;sg.drawImage(v,(W-n)/2,(H-n)/2,n,n,0,0,256,256);const d=sg.getImageData(0,0,256,256).data;let s=0;
+  for(let y=1;y<255;y+=2)for(let x=1;x<255;x++){const i=(y*256+x)*4+1,e=4*d[i]-d[i-4]-d[i+4]-d[i-1024]-d[i+1024];s+=e*e}return s;
 }
-function ask(msg,move){return new Promise((ok,no)=>{const t=msg.load?0:setTimeout(()=>no(Error('the reader got stuck')),30000);
-  worker.onmessage=({data})=>{if(data.loaded){$('bar').firstChild.style.width=data.loaded/4*100+'%';return}clearTimeout(t);data.error?no(Error(data.error)):ok(data)};
+const toss=x=>x.pic.close();
+async function sample(){
+  if(busy||v.readyState<2||!v.videoWidth||document.hidden)return;busy=true;
+  try{
+    tg.drawImage(v,0,0,32,24);const sig=tg.getImageData(0,0,32,24).data,move=before?gap(sig,before):0,now=Date.now();before=sig;
+    if(prev&&gap(sig,prev)<=3&&idle>5)return; // nothing has changed since the last few looks
+    const s=sharp(),last=shots.at(-1),same=last&&gap(sig,last.sig)<14;if(same&&s<=last.s*1.05&&now-last.t<700)return;
+    const pic=await createImageBitmap(v),x={pic,sig,move,s,t:now};
+    const at=same?shots.indexOf(last):-1;if(at>=0){toss(last);shots[at]=x}else shots.push(x);
+    while(shots.length>3){const worst=shots.slice(0,-1).reduce((a,b)=>b.move>a.move?b:a);shots.splice(shots.indexOf(worst),1);toss(worst)}
+  }catch{}finally{busy=false}
+}
+function pick(){ // oldest steady picture first; a smeared one only when there is nothing better
+  const now=Date.now();shots=shots.filter(x=>now-x.t<3000||(toss(x),false));if(!shots.length)return null;
+  const x=shots.find(x=>x.move<8)||shots.reduce((a,b)=>b.move<a.move?b:a);shots.splice(shots.indexOf(x),1);return x;
+}
+// One question at a time for each reader, also across a quick Stop and Start.
+const ask=(w,msg,move)=>w.turn=(w.turn||Promise.resolve()).catch(()=>{}).then(()=>send(w,msg,move));
+function send(worker,msg,move){return new Promise((ok,no)=>{const t=msg.load?0:setTimeout(()=>no(Error('the reader got stuck')),30000);
+  worker.onmessage=({data})=>{if(data.loaded){$('bar').firstChild.style.width=Math.min(4,++parts)/4*100+'%';return}clearTimeout(t);data.error?no(Error(data.error)):ok(data)};
   worker.onerror=e=>{clearTimeout(t);no(Error(e.message||'the reader couldn\u2019t load'))};worker.postMessage(msg,move||[])})}
+let parts=0;
+const quit=()=>{workers?.forEach(w=>w.terminate());workers=null};
+if(mem.get('two',0)==='on')mem.set('two','died');addEventListener('pagehide',()=>{if(mem.get('two',0)==='on')mem.set('two',0)});
 async function boot(){
-  $('bar').style.display='block';$('bar').firstChild.style.width='5%';$('status').textContent='Loading the tag reader. The first time is about 25 MB, so use Wi-Fi\u2026';
-  await offline;worker=new Worker('reader.js');await ask({load:1});$('bar').style.display='none';
+  parts=0;$('bar').style.display='block';$('bar').firstChild.style.width='5%';$('status').textContent='Loading the tag reader. The first time is about 25 MB, so use Wi-Fi\u2026';
+  await offline;workers=[new Worker('reader.js'),new Worker('reader.js')];await Promise.all([ask(workers[0],{load:'words'}),ask(workers[1],{load:'logos'})]);$('bar').style.display='none';
+}
+async function extra(){ // a second word reader, started once the first is running. If the page died last time with two, stay with one.
+  if((navigator.hardwareConcurrency||2)<4||mem.get('two',0)==='died')return;
+  const mine=workers,me=run,w=mine[2]||new Worker('reader.js');
+  try{if(!mine[2])await ask(w,{load:'words'});if(!on||workers!==mine)return w.terminate();mine[2]=w;mem.set('two','on');
+    while(on&&run===me&&workers===mine){const x=pick();if(x)await look(x,w);await new Promise(r=>setTimeout(r,x?10:60))}
+  }catch{w.terminate();if(mine[2]===w)mine.length=2}
+}
+let line=Promise.resolve(),run=0;
+async function look(x,w0=workers[0]){ // answers are given in the order the pictures were taken, even when two readers overlap
+  const before=line;let done;line=new Promise(r=>done=r);
+  try{const r=await words(x,w0);await before;if(r)tell(r)}finally{done()}
+}
+async function words(x,w0){
+  const W=x.pic.width,H=x.pic.height,full=turn++%3===2,w=Math.round(full?W:W*.76),h=Math.round(full?H:H*.56);
+  const cut=()=>createImageBitmap(x.pic,(W-w)>>1,(H-h)>>1,w,h),[f,g]=await Promise.all([cut(),cut()]);toss(x);
+  const[{lines},{logos}]=await Promise.all([ask(w0,{frame:f,side:full?1088:736},[f]),ask(workers[1],{frame:g},[g])]);return on?{lines,logos}:null;
+}
+function tell({lines,logos}){
+  const said=lines.map(l=>l.text).filter(t=>/[A-Za-z]{3}/.test(t));
+  $('status').textContent=said.length?'Reading: '+said.slice(0,4).join(' \u00b7 ').slice(0,90):'Scanning\u2026 move closer to a tag or logo.';
+  const hit=identify(lines,DB,WIDE)||readLogo(logos,DB,WIDE);if(hit)seen(hit);else plain(lines);
 }
 async function loop(){
-  let fails=0;
-  while(on){
-    if(v.readyState>=2&&v.videoWidth&&!document.hidden){
-      idle=moved()?0:idle+1;
-      if(idle<6){
-        const W=v.videoWidth,H=v.videoHeight,full=turn++%3===2,w=Math.round(full?W:W*.76),h=Math.round(full?H:H*.56);
-        try{
-          const f=await createImageBitmap(v,(W-w)>>1,(H-h)>>1,w,h),{lines,logos}=await ask({frame:f,id:turn,side:full?1088:736},[f]);fails=0;if(!on)break;
-          const said=lines.map(l=>l.text).filter(t=>/[A-Za-z]{3}/.test(t));
-          $('status').textContent=said.length?'Reading: '+said.slice(0,4).join(' \u00b7 ').slice(0,90):'Scanning\u2026 move closer to a tag or logo.';
-          const hit=identify(lines,DB,WIDE)||readLogo(logos,DB,WIDE);if(hit)seen(hit);else plain(lines);
-        }catch(e){if(++fails>2)throw e;worker.terminate();await boot()}
-      }
+  let fails=0;const me=++run,timer=setInterval(sample,90);shots=[];before=null;extra();
+  try{while(on&&run===me){
+    const x=pick();
+    if(x){idle=prev&&gap(x.sig,prev)<=3?idle+1:0;prev=x.sig;
+      try{await look(x);fails=0}catch(e){if(++fails>2)throw e;quit();await boot()}
     }
-    await new Promise(r=>setTimeout(r,idle<6?60:250));
-  }
+    await new Promise(r=>setTimeout(r,x?10:60));
+  }}finally{clearInterval(timer);if(run===me){shots.forEach(toss);shots=[]}}
 }
 async function camera(){
   v.srcObject?.getTracks().forEach(t=>t.stop());
@@ -124,15 +161,15 @@ async function camera(){
   try{lock=await navigator.wakeLock?.request('screen')}catch{}
 }
 $('light').onclick=async()=>{const t=v.srcObject?.getVideoTracks()[0],go=$('light').textContent==='Light on';try{await t.applyConstraints({advanced:[{torch:go}]});$('light').textContent=go?'Light off':'Light on'}catch{}};
-function stop(msg){on=false;v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=null;lock?.release?.();lock=null;$('light').style.display='none';$('bar').style.display='none';$('cam').textContent='Start scanning';$('status').textContent=msg}
+function stop(msg){on=false;if(mem.get('two',0)==='on')mem.set('two',0);v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=null;lock?.release?.();lock=null;$('light').style.display='none';$('bar').style.display='none';$('cam').textContent='Start scanning';$('status').textContent=msg}
 $('cam').onclick=async()=>{
   if(on)return stop('Stopped.');
   $('cam').disabled=true;
   try{
     sound??=new(window.AudioContext||window.webkitAudioContext)();sound.resume();
     $('status').textContent='Starting camera\u2026';await camera();await prices;
-    try{await(ready??=boot())}catch(e){ready=null;worker?.terminate();throw e}
-    on=true;prev=null;idle=0;$('cam').textContent='Stop scanning';loop().catch(e=>{ready=null;worker.terminate();stop('The reader stopped: '+e.message+'. Tap Start to try again.')});
+    try{await(ready??=boot())}catch(e){ready=null;quit();throw e}
+    on=true;prev=null;idle=0;$('cam').textContent='Stop scanning';loop().catch(e=>{ready=null;quit();stop('The reader stopped: '+e.message+'. Tap Start to try again.')});
   }catch(e){stop(e.name==='NotAllowedError'?'I need the camera. Allow it in your browser settings, then tap Start again.':'Couldn\u2019t start: '+(e.message||'check your connection')+'.')}
   $('cam').disabled=false;
 };

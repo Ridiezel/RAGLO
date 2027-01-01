@@ -4,12 +4,12 @@ ort.env.wasm.wasmPaths=new URL('vendor/',location.href).href;ort.env.wasm.numThr
 let det,rec,cls,logo,keys;
 const LOGOS=[];
 async function file(name){const r=await fetch(new URL('models/'+name,location.href));if(!r.ok)throw Error('download failed: '+name);return r}
-async function load(){
+async function load(part){ // words and logos run in separate workers, so neither waits for the other
   const o={executionProviders:['wasm'],graphOptimizationLevel:'all'};let n=0;
   const model=async f=>{const s=await ort.InferenceSession.create(new Uint8Array(await(await file(f)).arrayBuffer()),o);postMessage({loaded:++n});return s};
+  if(part==='logos'){LOGOS.push(...(await(await file('logos-2.txt')).text()).trim().split('\n'));logo=await model('logo-2.onnx');return}
   keys=['',...(await(await file('keys.txt')).text()).replace(/\r/g,'').replace(/\n$/,'').split('\n'),' '];
   det=await model('det.onnx');rec=await model('rec.onnx');cls=await model('cls.onnx');
-  LOGOS.push(...(await(await file('logos-2.txt')).text()).trim().split('\n'));logo=await model('logo-2.onnx');
 }
 const run=async(s,t)=>{const o=await s.run({[s.inputNames[0]]:t});return o[s.outputNames[0]]};
 function tensor(img,mean,std){ // RGBA to planar BGR
@@ -75,6 +75,6 @@ async function read(bmp,side){
   return lines;
 }
 onmessage=async({data})=>{
-  try{if(data.load){await load();postMessage({ready:true})}else{const t=performance.now(),logos=await spot(data.frame),lines=await read(data.frame,data.side||736);data.frame.close();postMessage({id:data.id,lines,logos,ms:performance.now()-t})}}
-  catch(e){postMessage({id:data.id,error:e.message})}
+  try{if(data.load){await load(data.load);postMessage({ready:true})}else{const t=performance.now(),out=logo?{logos:await spot(data.frame)}:{lines:await read(data.frame,data.side||736)};data.frame.close();postMessage({...out,ms:performance.now()-t})}}
+  catch(e){postMessage({error:e.message})}
 };
