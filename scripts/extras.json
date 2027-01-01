@@ -2178,17 +2178,6 @@
 "source": "c"
 },
 {
-"brand": "True Religion",
-"item": "any item",
-"type": "any",
-"median": 25,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
 "brand": "Perry Ellis",
 "item": "any item",
 "type": "any",
@@ -2352,5 +2341,137 @@
 "sales": null,
 "checked": "2026-12-30",
 "source": "c"
+},
+{
+"brand": "The North Face",
+"item": "Supreme x The North Face jacket",
+"type": "jacket",
+"median": 332,
+"low": 248,
+"high": 500,
+"sales": 79,
+"checked": "2026-10-03",
+"source": "u"
+},
+{
+"brand": "The North Face",
+"item": "Mountain Jacket (Gore-Tex)",
+"type": "jacket",
+"median": 80,
+"low": 50,
+"high": 128,
+"sales": 46,
+"checked": "2026-10-03",
+"source": "u"
+},
+{
+"brand": "Theory",
+"item": "suit",
+"type": "blazer",
+"median": 70,
+"low": 40,
+"high": 133,
+"sales": 31,
+"checked": "2026-12-02",
+"source": "u"
+},
+{
+"brand": "Theory",
+"item": "blazer",
+"type": "blazer",
+"median": 43,
+"low": 25,
+"high": 65,
+"sales": 92,
+"checked": "2026-12-06",
+"source": "u"
+},
+{
+"brand": "Theory",
+"item": "cashmere sweater",
+"type": "sweater",
+"median": 35,
+"low": 25,
+"high": 45,
+"sales": 115,
+"checked": "2026-12-05",
+"source": "u"
+},
+{
+"brand": "Levi's",
+"item": "vintage trucker jacket (Made in USA)",
+"type": "jacket",
+"median": 119,
+"low": 75,
+"high": 150,
+"sales": 25,
+"checked": "2026-11-08",
+"source": "u"
+},
+{
+"brand": "True Religion",
+"item": "denim jacket",
+"type": "jacket",
+"median": 55,
+"low": 25,
+"high": 85,
+"sales": 41,
+"checked": "2026-11-07",
+"source": "u"
+},
+{
+"brand": "True Religion",
+"item": "track jacket",
+"type": "jacket",
+"median": 24,
+"low": 16,
+"high": 32,
+"sales": 84,
+"checked": "2026-11-07",
+"source": "u"
+},
+{
+"brand": "True Religion",
+"item": "hoodie or sweatshirt",
+"type": "hoodie",
+"median": 25,
+"low": 14,
+"high": 33,
+"sales": 73,
+"checked": "2026-11-07",
+"source": "u"
+},
+{
+"brand": "True Religion",
+"item": "T-shirt",
+"type": "tee",
+"median": 13,
+"low": 8,
+"high": 18,
+"sales": 68,
+"checked": "2026-11-07",
+"source": "u"
+},
+{
+"brand": "Adidas",
+"item": "vintage soccer jersey",
+"type": "top",
+"median": 70,
+"low": null,
+"high": null,
+"sales": 67,
+"checked": "2026-10-03",
+"source": "u"
+},
+{
+"brand": "Adidas",
+"item": "vintage track jacket",
+"type": "jacket",
+"median": 42,
+"low": null,
+"high": null,
+"sales": 113,
+"checked": "2026-10-03",
+"source": "u"
 }
 ]
