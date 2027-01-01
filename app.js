@@ -18,13 +18,13 @@ const price=hit=>value(hit,type,DB,+$('cost').value||0,+$('want').value||0);
 const label=(hit,r)=>hit.brand+(r.use?.length===1?' '+r.use[0].item:'');
 function show(hit){
   last=hit;const c=$('card');c.replaceChildren();
-  if(hit.decoy){c.className='skip';c.append(el('b',hit.decoy,'big'),el('p','This is a cheaper sister label of Polo Ralph Lauren. I have no prices for it, so don\u2019t use Polo prices.'));return null}
   const r=price(hit),one=r.use?.length===1?r.use[0]:null,name=label(hit,r);c.className=r.level;
   c.append(el('b',{gem:'GEM: ',check:'CHECK THIS: ',skip:'Skip: ',unknown:'No price: '}[r.level]+name,'big'));
   if(r.level==='unknown')c.append(el('p','I know this brand, but not that kind of item. I have: '+r.rows.map(x=>x.item+' ('+usd(x.median)+')').join(', ')+'.'));
-  else if(one){c.append(el('p','Usually sells for about '+usd(one.median)+range(one)+'.'),el('p',r.profit>0?'You\u2019d keep about '+usd(r.profit)+' after a 13.6% selling fee and the thrift price, if the buyer pays shipping.':'You\u2019d lose money at the typical price.'),el('small',(one.sales?one.sales.toLocaleString('en-US')+' sales, ':'')+'checked '+one.checked+', '+SRC[one.source]))}
+  else if(one){c.append(el('p','Usually sells for about '+usd(one.median)+range(one)+'.'),el('p',r.profit>0?'You\u2019d keep about '+usd(r.profit)+' after a 13.6% selling fee and the thrift price, if the buyer pays shipping.':'You\u2019d lose money at the typical price.'),...(r.rough?[el('p','That is the typical price for everything this brand sells, not just tops, so treat it as a rough guide.')]:[]),el('small',(one.sales?one.sales.toLocaleString('en-US')+' sales, ':'')+'checked '+one.checked+', '+SRC[one.source]))}
   else{c.append(el('p','It depends what it is. Tap the type below to narrow it down:'));const u=el('ul');for(const x of[...r.use].sort((a,b)=>b.median-a.median))u.append(el('li',x.item+': about '+usd(x.median)+range(x)));c.append(u)}
   if(r.more?.length)c.append(el('p','Worth more if it\u2019s the '+r.more.slice(0,4).map(x=>x.item+' ('+usd(x.median)+')').join(', ')+'.'));
+  if(hit.logo)c.append(el('p','I recognized the picture logo, not a word. Check the tag to be sure.'));
   if(hit.rn)c.append(el('p','I got this from the maker number on the care tag (RN '+hit.rn+'). The same company can own cheaper labels, so check the brand label too.'));
   if(hit.usa)c.append(el('p','The tag says Made in USA. It may be older and worth more, so check sold listings.'));
   if(FAKED.has(hit.brand))c.append(el('p','Often faked. Check the stitching and labels before you pay up.'));
@@ -34,17 +34,17 @@ function show(hit){
   c.append(p,no);return r;
 }
 function save(){log=log.slice(0,100);mem.set('found',log);$('clear').style.display=log.length?'block':'none';$('log').replaceChildren(...(log.length?log.map(x=>el('li',x.text)):[el('li','Nothing yet.','dim')]))}
-function note(hit){if(hit.decoy)return;const r=price(hit),text=({gem:'GEM ',check:'Check ',skip:'Skip ',unknown:''}[r.level])+label(hit,r)+(r.use?' '+usd(r.floor)+(r.top>r.floor?' to '+usd(r.top):''):''),i=log.findIndex(x=>x.id===hit.id);if(i<0)log.unshift({id:hit.id,text});else log[i].text=text;save()}
+function note(hit){const r=price(hit),text=({gem:'GEM ',check:'Check ',skip:'Skip ',unknown:''}[r.level])+label(hit,r)+(r.use?' '+usd(r.floor)+(r.top>r.floor?' to '+usd(r.top):''):''),i=log.findIndex(x=>x.id===hit.id);if(i<0)log.unshift({id:hit.id,text});else log[i].text=text;save()}
 save();$('clear').onclick=()=>{log=[];save()};
 
 function seen(hit){
-  if(!hit)return false;const now=Date.now(),key=hit.brand||hit.decoy;
+  if(!hit)return false;const now=Date.now(),key=hit.brand;
   if(now-(mute[key]||0)<60000)return false;
   hits=hits.filter(x=>now-x.t<8000);hits.push({key,t:now});
-  const same=last&&(last.brand||last.decoy)===key&&now-last.t<30000;
-  if(!same&&!hit.sure&&!hit.decoy&&hits.filter(x=>x.key===key).length<2){$('status').textContent='Maybe '+key+'. Hold it steady\u2026';return false}
+  const same=last&&last.brand===key&&now-last.t<30000;
+  if(!same&&!hit.sure&&hits.filter(x=>x.key===key).length<(hit.logo?3:2)){$('status').textContent='Maybe '+key+'. Hold it steady\u2026';return false}
   if(same){
-    last.t=now;const add=(hit.models||[]).filter(m=>!last.models.includes(m));
+    last.t=now;if(last.logo&&!hit.logo){last.logo=false;show(last)}const add=(hit.models||[]).filter(m=>!last.models.includes(m));
     if(add.length||hit.usa&&!last.usa){last.models.push(...add);last.usa||=hit.usa;const before=price({...last,models:last.models.filter(m=>!add.includes(m))}).level,r=show(last);note(last);if(r.level==='gem'&&before!=='gem')beep()}
     return true;
   }
@@ -58,10 +58,10 @@ function moved(){ // skips the heavy reading while the picture stays the same
   const go=!prev||s/2304>3;if(go)prev=d;return go;
 }
 function ask(msg,move){return new Promise((ok,no)=>{const t=msg.load?0:setTimeout(()=>no(Error('the reader got stuck')),30000);
-  worker.onmessage=({data})=>{if(data.loaded){$('bar').firstChild.style.width=data.loaded/3*100+'%';return}clearTimeout(t);data.error?no(Error(data.error)):ok(data)};
+  worker.onmessage=({data})=>{if(data.loaded){$('bar').firstChild.style.width=data.loaded/4*100+'%';return}clearTimeout(t);data.error?no(Error(data.error)):ok(data)};
   worker.onerror=e=>{clearTimeout(t);no(Error(e.message||'the reader couldn\u2019t load'))};worker.postMessage(msg,move||[])})}
 async function boot(){
-  $('bar').style.display='block';$('bar').firstChild.style.width='5%';$('status').textContent='Loading the tag reader. The first time is about 20 MB, so use Wi-Fi\u2026';
+  $('bar').style.display='block';$('bar').firstChild.style.width='5%';$('status').textContent='Loading the tag reader. The first time is about 25 MB, so use Wi-Fi\u2026';
   await offline;worker=new Worker('reader.js');await ask({load:1});$('bar').style.display='none';
 }
 async function loop(){
@@ -72,10 +72,10 @@ async function loop(){
       if(idle<6){
         const W=v.videoWidth,H=v.videoHeight,full=turn++%3===2,w=Math.round(full?W:W*.76),h=Math.round(full?H:H*.56);
         try{
-          const f=await createImageBitmap(v,(W-w)>>1,(H-h)>>1,w,h),{lines}=await ask({frame:f,id:turn,side:full?1088:736},[f]);fails=0;if(!on)break;
+          const f=await createImageBitmap(v,(W-w)>>1,(H-h)>>1,w,h),{lines,logos}=await ask({frame:f,id:turn,side:full?1088:736},[f]);fails=0;if(!on)break;
           const said=lines.map(l=>l.text).filter(t=>/[A-Za-z]{3}/.test(t));
-          $('status').textContent=said.length?'Reading: '+said.slice(0,4).join(' \u00b7 ').slice(0,90):'Scanning\u2026 move closer to a tag or a logo with words.';
-          seen(readBrand(lines.flatMap(l=>l.text.split(/\s+/)),DB));
+          $('status').textContent=said.length?'Reading: '+said.slice(0,4).join(' \u00b7 ').slice(0,90):'Scanning\u2026 move closer to a tag or logo.';
+          seen(readBrand(lines.flatMap(l=>l.text.split(/\s+/)),DB)||readLogo(logos,DB));
         }catch(e){if(++fails>2)throw e;worker.terminate();await boot()}
       }
     }

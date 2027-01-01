@@ -1,13 +1,15 @@
-// Reads words in a camera frame, in the background, on the device. Models: PaddleOCR PP-OCRv4 (Apache 2.0). Engine: ONNX Runtime Web (MIT).
+// Reads words and spots picture logos in a camera frame, in the background, on the device. Word models: PaddleOCR PP-OCRv4 (Apache 2.0). Logo model: trained for RAGLO. Engine: ONNX Runtime Web (MIT).
 importScripts('vendor/ort.wasm.min.js');
 ort.env.wasm.wasmPaths=new URL('vendor/',location.href).href;ort.env.wasm.numThreads=1;
-let det,rec,cls,keys;
+let det,rec,cls,logo,keys;
+const LOGOS=[];
 async function file(name){const r=await fetch(new URL('models/'+name,location.href));if(!r.ok)throw Error('download failed: '+name);return r}
 async function load(){
   const o={executionProviders:['wasm'],graphOptimizationLevel:'all'};let n=0;
   const model=async f=>{const s=await ort.InferenceSession.create(new Uint8Array(await(await file(f)).arrayBuffer()),o);postMessage({loaded:++n});return s};
   keys=['',...(await(await file('keys.txt')).text()).replace(/\r/g,'').replace(/\n$/,'').split('\n'),' '];
   det=await model('det.onnx');rec=await model('rec.onnx');cls=await model('cls.onnx');
+  LOGOS.push(...(await(await file('logos-1.txt')).text()).trim().split('\n'));logo=await model('logo-1.onnx');
 }
 const run=async(s,t)=>{const o=await s.run({[s.inputNames[0]]:t});return o[s.outputNames[0]]};
 function tensor(img,mean,std){ // RGBA to planar BGR
@@ -48,6 +50,13 @@ function cut(src,r,k,w,flip){ // straightens one line of text to 48 pixels tall
   const g=canvas(w,48),s=48/(r.h*k);g.fillStyle='#808080';g.fillRect(0,0,w,48);
   g.translate(r.w*k*s/2,24);g.rotate(-r.a+(flip?Math.PI:0));g.scale(s,s);g.drawImage(src,-r.cx*k,-r.cy*k);return g.getImageData(0,0,w,48);
 }
+async function spot(bmp){ // strongest match for each picture logo
+  const N=448,k=N/Math.max(bmp.width,bmp.height),g=canvas(N,N),n=N*N,a=new Float32Array(n*3);g.fillStyle='#7f7f7f';g.fillRect(0,0,N,N);g.imageSmoothingQuality='high';
+  g.drawImage(bmp,0,0,bmp.width*k,bmp.height*k);const d=g.getImageData(0,0,N,N).data;
+  for(let i=0;i<n;i++)for(let c=0;c<3;c++)a[c*n+i]=d[i*4+c];
+  const o=await run(logo,new ort.Tensor('float32',a,[1,3,N,N])),m=o.data,each=m.length/LOGOS.length;
+  return LOGOS.map((brand,i)=>{let p=0;for(let j=i*each;j<(i+1)*each;j++)if(m[j]>p)p=m[j];return{brand,p}}).filter(x=>x.p>.3).sort((x,y)=>y.p-x.p);
+}
 async function read(bmp,side){
   const W=bmp.width,H=bmp.height,S=Math.min(1,side/Math.max(W,H)),w=Math.max(32,Math.round(W*S/32)*32),h=Math.max(32,Math.round(H*S/32)*32);
   const k=W/w,src=new OffscreenCanvas(W,Math.round(h*k));src.getContext('2d').drawImage(bmp,0,0,src.width,src.height);
@@ -66,6 +75,6 @@ async function read(bmp,side){
   return lines;
 }
 onmessage=async({data})=>{
-  try{if(data.load){await load();postMessage({ready:true})}else{const t=performance.now(),lines=await read(data.frame,data.side||736);data.frame.close();postMessage({id:data.id,lines,ms:performance.now()-t})}}
+  try{if(data.load){await load();postMessage({ready:true})}else{const t=performance.now(),logos=await spot(data.frame),lines=await read(data.frame,data.side||736);data.frame.close();postMessage({id:data.id,lines,logos,ms:performance.now()-t})}}
   catch(e){postMessage({id:data.id,error:e.message})}
 };

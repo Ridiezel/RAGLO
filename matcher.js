@@ -1,16 +1,16 @@
 // Turns words read by the camera into a brand, an item and a price. No page code in here, so it can be tested alone.
-const STRICT=new Set(['CHAMPION','SUPREME','COLUMBIA','STARTER','BURTON','SCHOTT','MARMOT','MISSONI','EVERLANE','MADEWELL','WOOLRICH','MONCLER','EQUIPMENT','SUNDANCE','TALBOTS','ATHLETA','ORVIS','BONOBOS']);
+const STRICT=new Set(['CHAMPION','SUPREME','COLUMBIA','STARTER','BURTON','SCHOTT','MARMOT','MISSONI','EVERLANE','MADEWELL','WOOLRICH','MONCLER','EQUIPMENT','SUNDANCE','TALBOTS','ATHLETA','ORVIS','BONOBOS','EXPRESS','STAFFORD','NAUTICA','MAMMUT']);
 const ALIAS={'The North Face':['THENORTHFACE','NORTHFACE'],'Polo Ralph Lauren':['POLOBYRALPHLAUREN','POLORALPHLAUREN','RALPHLAUREN'],'RRL':['RRL','DOUBLERL','RALPHLAURENRRL'],
 "Levi's":['LEVIS','LEVISTRAUSS'],'BAPE':['BAPE','ABATHINGAPE','BATHINGAPE'],'Harley-Davidson':['HARLEYDAVIDSON'],'Fear of God Essentials':['FEAROFGODESSENTIALS','ESSENTIALSFEAROFGOD'],
-'Stussy':['STUSSY'],'Versace':['GIANNIVERSACE','VERSACE'],'Alo Yoga':['ALOYOGA'],'Wilsons Leather':['WILSONSLEATHER','WILSONS'],'White + Warren':['WHITEWARREN'],'Hugo Boss':['HUGOBOSS','BOSSHUGOBOSS'],'Saint Laurent':['SAINTLAURENT','YVESSAINTLAURENT','SAINTLAURENTPARIS'],'Dior':['CHRISTIANDIOR','DIOR'],'Lafayette 148':['LAFAYETTE148'],'Langlitz Leathers':['LANGLITZ','LANGLITZLEATHERS'],'Vanson':['VANSON','VANSONLEATHERS'],'Lauren Ralph Lauren':['LAURENRALPHLAUREN'],'Ann Taylor':['ANNTAYLOR'],'St. John':['STJOHN','STJOHNCOLLECTION'],'Lululemon':['LULULEMON','LULULEMONATHLETICA']};
+'Stussy':['STUSSY'],'Versace':['GIANNIVERSACE','VERSACE'],'Alo Yoga':['ALOYOGA'],'Wilsons Leather':['WILSONSLEATHER','WILSONS'],'White + Warren':['WHITEWARREN'],'Hugo Boss':['HUGOBOSS','BOSSHUGOBOSS'],'Saint Laurent':['SAINTLAURENT','YVESSAINTLAURENT','SAINTLAURENTPARIS'],'Dior':['CHRISTIANDIOR','DIOR'],'Lafayette 148':['LAFAYETTE148'],'Langlitz Leathers':['LANGLITZ','LANGLITZLEATHERS'],'Vanson':['VANSON','VANSONLEATHERS'],'Lauren Ralph Lauren':['LAURENRALPHLAUREN'],'Ann Taylor':['ANNTAYLOR'],'St. John':['STJOHN','STJOHNCOLLECTION'],'Lululemon':['LULULEMON','LULULEMONATHLETICA'],'Off-White':['OFFWHITECOVIRGILABLOH','OFFWHITEVIRGILABLOH','VIRGILABLOH'],'Abercrombie & Fitch':['ABERCROMBIEFITCH','ABERCROMBIE'],'American Eagle':['AMERICANEAGLE'],'Ermenegildo Zegna':['ERMENEGILDOZEGNA','ZEGNA'],'BCBGMAXAZRIA':['BCBGMAXAZRIA','BCBG'],'DKNY':['DKNY','DONNAKARANNEWYORK'],'H&M':['HMDIVIDED','HENNESMAURITZ'],'Chaps':['CHAPS','CHAPSRALPHLAUREN']};
 // Words that name a style. They only count together with the brand.
 const MODEL={'Alpha jacket':['ALPHA'],'Atom jacket':['ATOM'],'Beta jacket':['BETA'],'Cerium jacket':['CERIUM'],'Proton jacket':['PROTON'],'Super Puff':['SUPERPUFF'],'Cocoon coat':['COCOON'],'TNA hoodie':['TNA'],
 'Beaufort jacket':['BEAUFORT'],'Bedale jacket':['BEDALE'],'quilted jacket':['QUILTED'],'Chilliwack bomber':['CHILLIWACK'],'Expedition parka':['EXPEDITION'],'HyBridge jacket':['HYBRIDGE'],'Detroit jacket':['DETROITJACKET'],'chore coat':['CHORE'],
 'Bugaboo jacket':['BUGABOO'],'PFG shirt':['PFG'],'vintage 3D Emblem tee':['3DEMBLEM'],'Rollneck sweater':['ROLLNECK'],'Maya jacket':['MAYA'],'Tech Fleece':['TECHFLEECE'],'ACG jacket':['ACG'],'Denali fleece':['DENALI'],'McMurdo parka':['MCMURDO'],'Nuptse jacket':['NUPTSE'],'ThermoBall jacket':['THERMOBALL'],
-'Better Sweater':['BETTERSWEATER'],'Down Sweater':['DOWNSWEATER'],'Houdini jacket':['HOUDINI'],'Nano Puff':['NANOPUFF'],'Retro-X fleece':['RETROX'],'Synchilla Snap-T':['SYNCHILLA','SNAPT'],'Torrentshell':['TORRENTSHELL'],'Westerley cardigan':['WESTERLEY'],'rugby shirt':['RUGBY'],'cable-knit sweater':['CABLEKNIT'],'vintage satin jacket':['SATIN'],'box logo hoodie':['BOXLOGO'],'Define jacket':['DEFINE'],'Scuba hoodie':['SCUBA'],'Align tank':['ALIGN'],'Polo Bear sweater':['POLOBEAR'],'Hi Tech, Stadium or Snow Beach piece (1990s)':['HITECH','SNOWBEACH','STADIUM'],'Purple Label shirt or knit':['PURPLELABEL'],'Polo Sport piece (1990s)':['POLOSPORT'],'Big Pony polo shirt':['BIGPONY'],'Active jacket':['ACTIVEJACKET'],'Reverse Weave':['REVERSEWEAVE']};
+'Better Sweater':['BETTERSWEATER'],'Down Sweater':['DOWNSWEATER'],'Houdini jacket':['HOUDINI'],'Nano Puff':['NANOPUFF'],'Retro-X fleece':['RETROX'],'Synchilla Snap-T':['SYNCHILLA','SNAPT'],'Torrentshell':['TORRENTSHELL'],'Westerley cardigan':['WESTERLEY'],'rugby shirt':['RUGBY'],'cable-knit sweater':['CABLEKNIT'],'vintage satin jacket':['SATIN'],'box logo hoodie':['BOXLOGO'],'Define jacket':['DEFINE'],'Scuba hoodie':['SCUBA'],'Align tank':['ALIGN'],'Polo Bear sweater':['POLOBEAR'],'Hi Tech, Stadium or Snow Beach piece (1990s)':['HITECH','SNOWBEACH','STADIUM'],'Purple Label shirt or knit':['PURPLELABEL'],'Purple Label suit, sport coat or blazer':['PURPLELABEL'],'Better Sweater 1/4-zip':['BETTERSWEATER'],'Better Sweater vest':['BETTERSWEATER'],'Nano Puff vest':['NANOPUFF'],'Retro-X fleece vest':['RETROX'],'R1 fleece':['R1','REGULATOR'],'Capilene base layer':['CAPILENE'],'Board Shirt':['BOARDSHIRT'],'49er jacket':['49ER'],'LEAF jacket':['LEAF'],'Beta AR jacket':['BETAAR'],'Alpha SV jacket':['ALPHASV'],'Beta LT jacket':['BETALT'],'Shark full-zip hoodie':['SHARK'],'WIP Detroit jacket':['WIP','WORKINPROGRESS'],'WIP hoodie':['WIP','WORKINPROGRESS'],'Langford or Wyndham parka':['LANGFORD','WYNDHAM'],'Kensington, Shelburne or Rossclair parka':['KENSINGTON','SHELBURNE','ROSSCLAIR'],'Lodge or Crofton down jacket':['LODGE','CROFTON'],'Kensington trench coat':['KENSINGTON'],'vintage jacket (1990s)':['VINTAGE1990S'],'vintage shirt, tee or sweater (1990s)':['VINTAGE1990S'],'vintage Big E jacket':['BIGE'],'Swiftly Tech top':['SWIFTLY','SWIFTLYTECH'],'Metal Vent Tech top':['METALVENT'],'Polo Sport piece (1990s)':['POLOSPORT'],'Big Pony polo shirt':['BIGPONY'],'Active jacket':['ACTIVEJACKET'],'Reverse Weave':['REVERSEWEAVE']};
 const FAKED=new Set(['Moncler','Canada Goose','Supreme','BAPE',"Arc'teryx",'Burberry','Versace','Stussy','Fear of God Essentials','Moose Knuckles','Polo Ralph Lauren','The North Face','Louis Vuitton','Gucci','Dior','Prada','Saint Laurent','Hermes','Chanel','Balenciaga','Loro Piana','Tom Ford']);
 const clean=s=>s.normalize('NFD').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
-const TYPES={jacket:'Jacket / coat / fleece',vest:'Vest',quarterzip:'Quarter-zip',hoodie:'Hoodie / sweatshirt',sweater:'Sweater',shirt:'Dress shirt / button-up',polo:'Polo / rugby',tee:'T-shirt',tank:'Tank top'};
+const TYPES={jacket:'Jacket / coat / fleece',blazer:'Suit / blazer',vest:'Vest',quarterzip:'Quarter-zip',hoodie:'Hoodie / sweatshirt',sweater:'Sweater',shirt:'Dress shirt / button-up',polo:'Polo / rugby',tee:'T-shirt',tank:'Tank top'};
 const MIXED=new Set(['shirt','polo','tee','tank']); // a 'top' price covers these when there is no exact one
 function dist(a,b,max){
   if(Math.abs(a.length-b.length)>max)return max+1;
@@ -36,19 +36,29 @@ function readBrand(words,db){
   // Cheaper sister labels that share the famous name.
   const all=t.join('');
   if(best.brand==='Lauren Ralph Lauren'&&all.includes('POLO')&&!all.includes('LAURENRALPH'))best.brand='Polo Ralph Lauren';
-  if(/RALPH ?LAUREN/.test(all)&&all.includes('CHAPS'))return{decoy:'Chaps Ralph Lauren'};
+  if(all.includes('RALPHLAUREN')&&all.includes('CHAPS'))best.brand='Chaps';
   const models=db.filter(x=>x.brand===best.brand&&(MODEL[x.item]||[]).some(k=>r.includes(k))).map(x=>x.item);
   return{brand:best.brand,sure:best.sure,rn:best.rn,models,usa:/MADEINUSA|MADEINTHEUSA/.test(all)};
 }
+// A picture logo counts when it is clear and no other logo comes close.
+const LOGO_MIN=.65,LOGO_STRICT={Stussy:.75,'Harley-Davidson':.75,'Tommy Hilfiger':.75}; // set on 2,038 sports photos and 300 clothing photos
+function readLogo(logos,db){
+  const[a,b]=logos||[];if(!a||a.p<(LOGO_STRICT[a.brand]||LOGO_MIN)||b&&b.p>a.p*.7)return null;
+  return db.some(x=>x.brand===a.brand)?{brand:a.brand,sure:false,logo:true,models:[]}:null;
+}
 const keep=(m,cost)=>m*(1-.136)-.4-cost; // eBay fee, buyer pays postage
 function value(hit,type,db,cost,want){
-  const rows=db.filter(x=>x.brand===hit.brand),exact=type?rows.filter(x=>x.type===type):rows,inType=exact.length||!MIXED.has(type)?exact:rows.filter(x=>x.type==='top');
-  if(type&&!inType.length)return{level:'unknown',rows,more:[]};
+  const all=db.filter(x=>x.brand===hit.brand),own=all.filter(x=>x.type!=='any'),rows=own.length?own:all;
+  let inType=type?own.filter(x=>x.type===type):rows;
+  if(!inType.length&&MIXED.has(type))inType=own.filter(x=>x.type==='top');
+  if(!inType.length)inType=all.filter(x=>x.type==='any');
+  if(!inType.length)return{level:'unknown',rows,more:[]};
+  const rough=inType.every(x=>x.type==='any'); // one price for everything the brand sells, so never a sure gem
   const named=inType.filter(x=>hit.models.includes(x.item));
   const plain=inType.filter(x=>!MODEL[x.item]);
   const use=named.length?named:plain.length?plain:inType;
   const floor=Math.min(...use.map(x=>x.median)),top=Math.max(...use.map(x=>x.median));
-  const level=keep(floor,cost)>=want?'gem':keep(top,cost)>=want?'check':'skip';
+  const level=keep(floor,cost)>=want?rough?'check':'gem':keep(top,cost)>=want?'check':'skip';
   const more=inType.filter(x=>!use.includes(x)&&x.median>top&&keep(x.median,cost)>=want).sort((a,b)=>b.median-a.median);
-  return{level:level==='skip'&&more.length?'check':level,use,more,floor,top,profit:keep(floor,cost)};
+  return{level:level==='skip'&&more.length?'check':level,use,more,floor,top,rough,profit:keep(floor,cost)};
 }
