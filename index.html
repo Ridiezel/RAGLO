@@ -1,157 +1,145 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gem Hunter</title>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-<style>body{margin:0;padding:12px;font:17px system-ui;background:#120d22;color:#fff}video{width:100%;height:72vh;object-fit:cover;background:#000;border-radius:12px}#bar{margin-top:-90px;position:relative;text-align:center;text-shadow:0 0 6px #000;min-height:90px}video.hit{outline:8px solid #3dff8a}button{width:100%;padding:14px;font-size:19px;border:0;border-radius:12px;background:#6d3df5;color:#fff}textarea{width:100%;box-sizing:border-box;height:150px}li{margin:12px 0}img{width:90px;border-radius:8px;vertical-align:middle;margin-right:10px}#s{font-size:22px;font-weight:700}</style>
-</head><body>
-<video id="v" playsinline muted></video>
-<div id="bar"><p id="s">Loading…</p></div>
-<button id="b" disabled>Loading…</button>
-<p id="score"></p>
-<ul id="list"></ul>
-<details><summary>Designs to hunt (one per line)</summary><textarea id="de">a vintage band tour t-shirt
-a faded vintage graphic sweatshirt
-a vintage racing jacket with patches
-an embroidered souvenir jacket
-a western shirt with pearl snap buttons
-a hand-knit patterned wool sweater
-a retro patterned fleece pullover
-a vintage sports team starter jacket
-a leather jacket</textarea></details>
-<details><summary>Brands to read on tags</summary><textarea id="br">carhartt
-patagonia
-arc'teryx
-pendleton
-filson
-ralph lauren
-harley davidson</textarea></details>
-<script type="module">
-import {AutoProcessor,AutoTokenizer,CLIPTextModelWithProjection,CLIPVisionModelWithProjection,RawImage} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2';
-const $=id=>document.getElementById(id);
-const v=$('v'),b=$('b'),s=$('s');
-for(const id of ['de','br']){
-  try{const x=localStorage.getItem(id);if(x)$(id).value=x}catch{}
-  $(id).onchange=()=>{if(id==='de'&&txt)learn();try{localStorage.setItem(id,$(id).value)}catch{}};
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RAGLO Tops</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0 auto;max-width:640px;padding:12px;font:17px/1.4 system-ui;background:#14120f;color:#f4efe6}
+h1{font-size:20px;margin:4px 0 10px}h2{font-size:17px;margin:24px 0 8px}
+#stage{position:relative;background:#000;border-radius:12px;overflow:hidden;min-height:200px}video{display:block;width:100%;max-height:52vh;object-fit:cover}
+#aim{position:absolute;inset:26% 12%;border:2px dashed #ffffff88;border-radius:10px;pointer-events:none}
+#status{margin:10px 0;color:#c9c1b4;min-height:1.4em}
+button,input{font:inherit;color:inherit;border-radius:10px;border:1px solid #4a443b;background:#24201b;padding:12px}
+#cam{width:100%;background:#f0b429;color:#1b1500;border:0;font-weight:700;margin-top:10px}
+#types{display:flex;flex-wrap:wrap;gap:6px}#types button{padding:9px 12px;font-size:15px}#types button[aria-pressed=true]{background:#f4efe6;color:#14120f}
+.row{display:flex;gap:10px}.row label{flex:1;font-size:15px;color:#c9c1b4}.row input{width:100%;margin-top:4px}
+#card{display:none;margin-top:10px;padding:14px;border-radius:12px;background:#24201b;border-left:8px solid #6b6358}#card.gem{display:block;background:#12351f;border-color:#3ddc84}#card.check{display:block;background:#3a2c0a;border-color:#f0b429}#card.skip,#card.unknown{display:block}
+#card b.big{display:block;font-size:24px;line-height:1.25}#card p{margin:6px 0}small,.dim{color:#c9c1b4;font-size:14px}a{color:#ffd36b}
+ul{list-style:none;padding:0;margin:0}li{padding:10px 0;border-bottom:1px solid #352f28}#search{width:100%}
+</style></head><body>
+<h1>RAGLO Tops</h1>
+<div id="stage"><video id="v" playsinline muted></video><div id="aim"></div></div>
+<button id="cam">Start scanning</button>
+<p id="status" role="status">Point it at neck tags, chest logos with words, and labels.</p>
+<div id="card" aria-live="assertive"></div>
+<h2>What are you holding?</h2><div id="types"></div>
+<h2>Your numbers</h2>
+<div class="row"><label>Thrift price $<input id="cost" type="number" min="0" value="8"></label><label>Alert me at profit of $<input id="want" type="number" min="0" value="15"></label></div>
+<h2>Found today</h2><ul id="log"><li class="dim">Nothing yet.</li></ul>
+<h2>Price database</h2><p class="dim" id="about"></p><input id="search" placeholder="Search a brand"><ul id="list"></ul>
+<p><small>Prices are past eBay sales of used items, not a promise. Most figures: <a href="https://getmustgo.com/index">Mustgo resale price index, December 2026</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, trimmed to tops and jackets. Others: <a href="https://easyflip.ai/blog/top-10-mens-button-up-shirts-ebay-sold-prices">EasyFlip</a>, <a href="https://www.underpriced.app/blog/vintage-starter-jacket-value-guide-2026">Underpriced</a>, <a href="https://fliptip.ai/sold-prices/vintage-clothing">FlipTip</a>.</small></p>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js"></script>
+<script>
+const DB=[{"brand":"Acne Studios","item":"sweater","type":"sweater","median":56.0,"low":40.0,"high":100.0,"sales":43,"checked":"2026-12-27","source":"m"},{"brand":"Adidas","item":"track jacket","type":"jacket","median":17.21,"low":15.0,"high":51.0,"sales":23,"checked":"2026-12-27","source":"m"},{"brand":"Affliction","item":"T-shirt","type":"tee","median":30.0,"low":19.99,"high":49.5,"sales":41,"checked":"2026-12-28","source":"m"},{"brand":"AllSaints","item":"leather jacket","type":"jacket","median":100.0,"low":77.0,"high":199.74,"sales":17,"checked":"2026-12-27","source":"m"},{"brand":"Alo Yoga","item":"hoodie","type":"hoodie","median":45.0,"low":30.0,"high":69.5,"sales":47,"checked":"2026-12-27","source":"m"},{"brand":"Alpha Industries","item":"MA-1 jacket","type":"jacket","median":77.5,"low":59.75,"high":100.5,"sales":46,"checked":"2026-12-27","source":"m"},{"brand":"Arc'teryx","item":"jacket","type":"jacket","median":120.0,"low":67.75,"high":172.33,"sales":40,"checked":"2026-12-29","source":"m"},{"brand":"Arc'teryx","item":"Alpha jacket","type":"jacket","median":250.0,"low":165.0,"high":357.5,"sales":28,"checked":"2026-12-31","source":"m"},{"brand":"Arc'teryx","item":"Atom jacket","type":"jacket","median":151.5,"low":118.0,"high":192.49,"sales":54,"checked":"2026-12-27","source":"m"},{"brand":"Arc'teryx","item":"Beta jacket","type":"jacket","median":155.0,"low":155.0,"high":186.25,"sales":46,"checked":"2026-12-31","source":"m"},{"brand":"Arc'teryx","item":"Cerium jacket","type":"jacket","median":175.52,"low":132.5,"high":220.0,"sales":48,"checked":"2026-12-31","source":"m"},{"brand":"Arc'teryx","item":"Proton jacket","type":"jacket","median":165.0,"low":132.56,"high":211.88,"sales":40,"checked":"2026-12-31","source":"m"},{"brand":"Aritzia","item":"Super Puff","type":"jacket","median":110.25,"low":90.74,"high":151.25,"sales":50,"checked":"2026-12-25","source":"m"},{"brand":"Aritzia","item":"Cocoon coat","type":"jacket","median":90.0,"low":77.47,"high":119.92,"sales":22,"checked":"2026-12-31","source":"m"},{"brand":"Aritzia","item":"sweater","type":"sweater","median":25.0,"low":20.0,"high":30.98,"sales":49,"checked":"2026-12-27","source":"m"},{"brand":"Aritzia","item":"TNA hoodie","type":"hoodie","median":20.5,"low":15.0,"high":31.25,"sales":53,"checked":"2026-12-31","source":"m"},{"brand":"Banana Republic","item":"sweater","type":"sweater","median":19.24,"low":10.12,"high":24.92,"sales":44,"checked":"2026-12-27","source":"m"},{"brand":"BAPE","item":"hoodie","type":"hoodie","median":131.7,"low":76.25,"high":247.49,"sales":44,"checked":"2026-12-31","source":"m"},{"brand":"Barbour","item":"jacket","type":"jacket","median":179.51,"low":91.25,"high":255.75,"sales":20,"checked":"2026-12-25","source":"m"},{"brand":"Barbour","item":"Beaufort jacket","type":"jacket","median":170.0,"low":137.82,"high":249.5,"sales":24,"checked":"2026-12-31","source":"m"},{"brand":"Barbour","item":"Bedale jacket","type":"jacket","median":195.82,"low":146.25,"high":228.12,"sales":29,"checked":"2026-12-31","source":"m"},{"brand":"Brooks Brothers","item":"shirt","type":"shirt","median":18.7,"low":15.96,"high":22.45,"sales":39,"checked":"2026-12-27","source":"m"},{"brand":"Brooks Brothers","item":"sweater","type":"sweater","median":20.0,"low":16.59,"high":31.04,"sales":56,"checked":"2026-12-27","source":"m"},{"brand":"Brunello Cucinelli","item":"sweater","type":"sweater","median":181.0,"low":138.75,"high":262.5,"sales":49,"checked":"2026-12-27","source":"m"},{"brand":"Brunello Cucinelli","item":"button-up shirt","type":"shirt","median":99.0,"low":90.0,"high":130.0,"sales":63,"checked":"2026-11-16","source":"e"},{"brand":"Burberry","item":"trench coat","type":"jacket","median":159.75,"low":103.74,"high":285.0,"sales":43,"checked":"2026-12-25","source":"m"},{"brand":"Burberry","item":"quilted jacket","type":"jacket","median":190.0,"low":105.0,"high":263.0,"sales":41,"checked":"2026-12-31","source":"m"},{"brand":"Burton","item":"snowboard jacket","type":"jacket","median":50.0,"low":30.0,"high":93.99,"sales":53,"checked":"2026-12-27","source":"m"},{"brand":"Canada Goose","item":"jacket","type":"jacket","median":350.0,"low":302.49,"high":484.38,"sales":28,"checked":"2026-12-25","source":"m"},{"brand":"Canada Goose","item":"Chilliwack bomber","type":"jacket","median":400.0,"low":213.75,"high":505.2,"sales":17,"checked":"2026-12-31","source":"m"},{"brand":"Canada Goose","item":"Expedition parka","type":"jacket","median":340.0,"low":257.73,"high":585.82,"sales":33,"checked":"2026-12-31","source":"m"},{"brand":"Canada Goose","item":"HyBridge jacket","type":"jacket","median":337.5,"low":243.75,"high":396.25,"sales":30,"checked":"2026-12-31","source":"m"},{"brand":"Canada Goose","item":"vest","type":"vest","median":260.84,"low":185.0,"high":308.33,"sales":26,"checked":"2026-12-28","source":"m"},{"brand":"Carhartt","item":"jacket","type":"jacket","median":75.0,"low":42.5,"high":120.0,"sales":41,"checked":"2026-12-29","source":"m"},{"brand":"Carhartt","item":"Detroit jacket","type":"jacket","median":175.0,"low":105.0,"high":250.0,"sales":43,"checked":"2026-12-31","source":"m"},{"brand":"Carhartt","item":"chore coat","type":"jacket","median":80.33,"low":65.0,"high":111.5,"sales":53,"checked":"2026-12-31","source":"m"},{"brand":"Carhartt","item":"vest","type":"vest","median":40.28,"low":33.37,"high":60.0,"sales":57,"checked":"2026-12-27","source":"m"},{"brand":"Carhartt","item":"hoodie","type":"hoodie","median":25.0,"low":19.99,"high":39.18,"sales":49,"checked":"2026-12-27","source":"m"},{"brand":"Carhartt","item":"pocket T-shirt","type":"tee","median":11.75,"low":8.41,"high":15.38,"sales":18,"checked":"2026-12-31","source":"m"},{"brand":"Champion","item":"Reverse Weave","type":"hoodie","median":24.95,"low":14.98,"high":38.36,"sales":55,"checked":"2026-12-27","source":"m"},{"brand":"Columbia","item":"jacket","type":"jacket","median":21.99,"low":16.4,"high":40.0,"sales":52,"checked":"2026-12-25","source":"m"},{"brand":"Columbia","item":"Bugaboo jacket","type":"jacket","median":31.94,"low":23.12,"high":40.0,"sales":56,"checked":"2026-12-31","source":"m"},{"brand":"Columbia","item":"PFG shirt","type":"shirt","median":15.7,"low":7.0,"high":22.49,"sales":15,"checked":"2026-12-27","source":"m"},{"brand":"Coogi","item":"sweater","type":"sweater","median":132.5,"low":57.49,"high":252.5,"sales":30,"checked":"2026-12-28","source":"m"},{"brand":"Cotopaxi","item":"jacket","type":"jacket","median":36.56,"low":25.0,"high":65.75,"sales":56,"checked":"2026-12-27","source":"m"},{"brand":"Dale of Norway","item":"sweater","type":"sweater","median":120.0,"low":81.25,"high":150.0,"sales":52,"checked":"2026-12-27","source":"m"},{"brand":"Ed Hardy","item":"T-shirt","type":"tee","median":23.74,"low":13.88,"high":30.0,"sales":36,"checked":"2026-12-27","source":"m"},{"brand":"Eddie Bauer","item":"jacket","type":"jacket","median":27.0,"low":20.0,"high":42.1,"sales":53,"checked":"2026-12-27","source":"m"},{"brand":"Eileen Fisher","item":"sweater","type":"sweater","median":27.99,"low":21.87,"high":31.0,"sales":51,"checked":"2026-12-25","source":"m"},{"brand":"Everlane","item":"sweater","type":"sweater","median":25.0,"low":20.0,"high":33.0,"sales":51,"checked":"2026-12-27","source":"m"},{"brand":"Faherty","item":"shirt","type":"shirt","median":28.0,"low":20.0,"high":42.33,"sales":27,"checked":"2026-12-27","source":"m"},{"brand":"Fear of God Essentials","item":"hoodie","type":"hoodie","median":30.0,"low":22.74,"high":40.0,"sales":46,"checked":"2026-12-31","source":"m"},{"brand":"Filson","item":"jacket","type":"jacket","median":200.0,"low":100.0,"high":262.95,"sales":51,"checked":"2026-12-27","source":"m"},{"brand":"Fjallraven","item":"jacket","type":"jacket","median":71.99,"low":50.0,"high":123.0,"sales":37,"checked":"2026-12-27","source":"m"},{"brand":"Free People","item":"sweater","type":"sweater","median":25.2,"low":18.0,"high":39.0,"sales":51,"checked":"2026-12-25","source":"m"},{"brand":"Free People","item":"top","type":"shirt","median":17.9,"low":12.46,"high":21.5,"sales":32,"checked":"2026-12-27","source":"m"},{"brand":"Harley-Davidson","item":"T-shirt","type":"tee","median":15.0,"low":12.14,"high":20.0,"sales":36,"checked":"2026-12-27","source":"m"},{"brand":"Harley-Davidson","item":"vintage 3D Emblem tee","type":"tee","median":150.0,"low":81.0,"high":197.0,"sales":25,"checked":"2026-11-28","source":"f"},{"brand":"Helly Hansen","item":"jacket","type":"jacket","median":40.0,"low":26.42,"high":59.0,"sales":41,"checked":"2026-12-27","source":"m"},{"brand":"Isabel Marant","item":"sweater","type":"sweater","median":50.0,"low":34.25,"high":80.0,"sales":34,"checked":"2026-12-28","source":"m"},{"brand":"J.Crew","item":"coat","type":"jacket","median":45.0,"low":30.0,"high":74.24,"sales":56,"checked":"2026-12-27","source":"m"},{"brand":"J.Crew","item":"shirt","type":"shirt","median":20.0,"low":11.27,"high":25.86,"sales":28,"checked":"2026-12-27","source":"m"},{"brand":"J.Crew","item":"sweater","type":"sweater","median":19.78,"low":13.75,"high":27.39,"sales":48,"checked":"2026-12-25","source":"m"},{"brand":"J.Crew","item":"Rollneck sweater","type":"sweater","median":55.0,"low":32.37,"high":76.12,"sales":56,"checked":"2026-12-31","source":"m"},{"brand":"Jenni Kayne","item":"sweater","type":"sweater","median":75.0,"low":50.0,"high":93.0,"sales":55,"checked":"2026-12-27","source":"m"},{"brand":"Johnny Was","item":"blouse","type":"shirt","median":50.0,"low":39.0,"high":64.5,"sales":37,"checked":"2026-12-27","source":"m"},{"brand":"Kahala","item":"shirt","type":"shirt","median":21.0,"low":13.5,"high":28.07,"sales":43,"checked":"2026-12-27","source":"m"},{"brand":"Kith","item":"hoodie","type":"hoodie","median":70.0,"low":50.0,"high":107.5,"sales":53,"checked":"2026-12-31","source":"m"},{"brand":"L.L.Bean","item":"jacket","type":"jacket","median":30.8,"low":23.49,"high":49.99,"sales":55,"checked":"2026-12-27","source":"m"},{"brand":"L.L.Bean","item":"sweater","type":"sweater","median":27.72,"low":20.75,"high":43.12,"sales":54,"checked":"2026-12-27","source":"m"},{"brand":"Lacoste","item":"polo shirt","type":"polo","median":19.0,"low":13.0,"high":25.55,"sales":21,"checked":"2026-12-27","source":"m"},{"brand":"Lacoste","item":"sweater","type":"sweater","median":25.46,"low":15.0,"high":33.46,"sales":34,"checked":"2026-12-27","source":"m"},{"brand":"Levi's","item":"trucker jacket","type":"jacket","median":39.95,"low":26.0,"high":52.0,"sales":39,"checked":"2026-12-28","source":"m"},{"brand":"Liquid Blue","item":"T-shirt","type":"tee","median":26.87,"low":15.0,"high":53.49,"sales":52,"checked":"2026-12-27","source":"m"},{"brand":"London Fog","item":"trench coat","type":"jacket","median":29.49,"low":20.0,"high":40.0,"sales":58,"checked":"2026-12-27","source":"m"},{"brand":"Lululemon","item":"Define jacket","type":"jacket","median":40.8,"low":28.79,"high":51.0,"sales":51,"checked":"2026-12-25","source":"m"},{"brand":"Lululemon","item":"Scuba hoodie","type":"hoodie","median":29.33,"low":24.99,"high":45.0,"sales":55,"checked":"2026-12-27","source":"m"},{"brand":"Lululemon","item":"Align tank","type":"tee","median":19.0,"low":12.74,"high":24.24,"sales":52,"checked":"2026-12-27","source":"m"},{"brand":"Mackage","item":"coat","type":"jacket","median":225.0,"low":100.0,"high":350.0,"sales":47,"checked":"2026-12-27","source":"m"},{"brand":"Madewell","item":"sweater","type":"sweater","median":19.95,"low":12.07,"high":25.0,"sales":48,"checked":"2026-12-27","source":"m"},{"brand":"Marmot","item":"jacket","type":"jacket","median":28.53,"low":15.5,"high":43.68,"sales":52,"checked":"2026-12-27","source":"m"},{"brand":"Max Mara","item":"coat","type":"jacket","median":209.55,"low":115.62,"high":307.25,"sales":32,"checked":"2026-12-27","source":"m"},{"brand":"Members Only","item":"jacket","type":"jacket","median":25.0,"low":17.0,"high":34.5,"sales":43,"checked":"2026-12-28","source":"m"},{"brand":"Missoni","item":"sweater","type":"sweater","median":75.0,"low":49.73,"high":96.75,"sales":38,"checked":"2026-12-27","source":"m"},{"brand":"Moncler","item":"jacket","type":"jacket","median":480.0,"low":256.25,"high":623.75,"sales":30,"checked":"2026-12-31","source":"m"},{"brand":"Moncler","item":"Maya jacket","type":"jacket","median":468.5,"low":343.75,"high":647.5,"sales":16,"checked":"2026-12-31","source":"m"},{"brand":"Moncler","item":"vest","type":"vest","median":382.5,"low":269.88,"high":478.44,"sales":34,"checked":"2026-12-31","source":"m"},{"brand":"Moose Knuckles","item":"jacket","type":"jacket","median":280.0,"low":200.0,"high":400.12,"sales":41,"checked":"2026-12-31","source":"m"},{"brand":"Mountain Hardwear","item":"jacket","type":"jacket","median":34.15,"low":25.0,"high":61.94,"sales":53,"checked":"2026-12-27","source":"m"},{"brand":"Naadam","item":"cashmere sweater","type":"sweater","median":35.0,"low":28.45,"high":54.95,"sales":47,"checked":"2026-12-27","source":"m"},{"brand":"Nike","item":"sweatshirt","type":"hoodie","median":23.39,"low":16.88,"high":30.5,"sales":46,"checked":"2026-12-27","source":"m"},{"brand":"Nike","item":"Tech Fleece","type":"hoodie","median":25.0,"low":18.0,"high":39.0,"sales":37,"checked":"2026-12-27","source":"m"},{"brand":"Nike","item":"windbreaker","type":"jacket","median":26.0,"low":19.34,"high":30.5,"sales":42,"checked":"2026-12-27","source":"m"},{"brand":"Nike","item":"ACG jacket","type":"jacket","median":45.0,"low":25.0,"high":70.5,"sales":49,"checked":"2026-12-27","source":"m"},{"brand":"The North Face","item":"jacket","type":"jacket","median":33.0,"low":21.0,"high":50.0,"sales":55,"checked":"2026-12-25","source":"m"},{"brand":"The North Face","item":"Denali fleece","type":"jacket","median":32.96,"low":23.58,"high":43.19,"sales":52,"checked":"2026-12-31","source":"m"},{"brand":"The North Face","item":"McMurdo parka","type":"jacket","median":105.0,"low":79.99,"high":150.0,"sales":43,"checked":"2026-12-31","source":"m"},{"brand":"The North Face","item":"Nuptse jacket","type":"jacket","median":124.26,"low":85.0,"high":150.0,"sales":39,"checked":"2026-12-31","source":"m"},{"brand":"The North Face","item":"ThermoBall jacket","type":"jacket","median":38.0,"low":23.75,"high":54.25,"sales":50,"checked":"2026-12-31","source":"m"},{"brand":"Obermeyer","item":"ski jacket","type":"jacket","median":41.0,"low":29.98,"high":59.98,"sales":58,"checked":"2026-12-31","source":"m"},{"brand":"Patagonia","item":"fleece","type":"jacket","median":34.99,"low":26.24,"high":57.5,"sales":53,"checked":"2026-12-25","source":"m"},{"brand":"Patagonia","item":"Better Sweater","type":"jacket","median":36.0,"low":27.5,"high":45.0,"sales":53,"checked":"2026-12-31","source":"m"},{"brand":"Patagonia","item":"Down Sweater","type":"jacket","median":75.0,"low":50.0,"high":105.63,"sales":50,"checked":"2026-12-27","source":"m"},{"brand":"Patagonia","item":"Houdini jacket","type":"jacket","median":46.02,"low":35.0,"high":60.0,"sales":56,"checked":"2026-12-31","source":"m"},{"brand":"Patagonia","item":"Nano Puff","type":"jacket","median":73.37,"low":45.0,"high":101.0,"sales":55,"checked":"2026-12-25","source":"m"},{"brand":"Patagonia","item":"Retro-X fleece","type":"jacket","median":60.0,"low":41.14,"high":110.0,"sales":53,"checked":"2026-12-31","source":"m"},{"brand":"Patagonia","item":"Synchilla Snap-T","type":"jacket","median":60.0,"low":37.75,"high":80.0,"sales":52,"checked":"2026-12-31","source":"m"},{"brand":"Patagonia","item":"Torrentshell","type":"jacket","median":73.95,"low":50.0,"high":85.5,"sales":49,"checked":"2026-12-27","source":"m"},{"brand":"Patagonia","item":"T-shirt","type":"tee","median":16.99,"low":10.39,"high":24.97,"sales":24,"checked":"2026-12-27","source":"m"},{"brand":"Pendleton","item":"wool shirt","type":"shirt","median":39.0,"low":29.74,"high":50.0,"sales":43,"checked":"2026-12-27","source":"m"},{"brand":"Pendleton","item":"Westerley cardigan","type":"sweater","median":145.0,"low":98.4,"high":189.0,"sales":47,"checked":"2026-12-27","source":"m"},{"brand":"Peter Millar","item":"polo shirt","type":"polo","median":26.99,"low":19.3,"high":31.98,"sales":43,"checked":"2026-12-27","source":"m"},{"brand":"Peter Millar","item":"quarter-zip","type":"sweater","median":34.0,"low":25.0,"high":42.0,"sales":57,"checked":"2026-12-27","source":"m"},{"brand":"Polo Ralph Lauren","item":"polo shirt","type":"polo","median":19.67,"low":15.0,"high":32.0,"sales":27,"checked":"2026-12-27","source":"m"},{"brand":"Polo Ralph Lauren","item":"rugby shirt","type":"polo","median":28.99,"low":20.0,"high":47.89,"sales":16,"checked":"2026-12-27","source":"m"},{"brand":"Polo Ralph Lauren","item":"sweater","type":"sweater","median":27.96,"low":22.0,"high":37.29,"sales":53,"checked":"2026-12-25","source":"m"},{"brand":"Polo Ralph Lauren","item":"cable-knit sweater","type":"sweater","median":39.0,"low":30.0,"high":54.59,"sales":42,"checked":"2026-12-31","source":"m"},{"brand":"Quince","item":"cashmere sweater","type":"sweater","median":31.5,"low":25.0,"high":41.25,"sales":50,"checked":"2026-12-31","source":"m"},{"brand":"Rails","item":"shirt","type":"shirt","median":28.43,"low":20.0,"high":33.65,"sales":32,"checked":"2026-12-28","source":"m"},{"brand":"Rains","item":"rain jacket","type":"jacket","median":27.95,"low":19.5,"high":41.49,"sales":24,"checked":"2026-12-28","source":"m"},{"brand":"Reyn Spooner","item":"shirt","type":"shirt","median":30.0,"low":22.25,"high":39.56,"sales":48,"checked":"2026-12-27","source":"m"},{"brand":"RRL","item":"button-up shirt","type":"shirt","median":128.0,"low":85.0,"high":165.0,"sales":41,"checked":"2026-11-16","source":"e"},{"brand":"Schott","item":"leather jacket","type":"jacket","median":322.95,"low":200.0,"high":498.74,"sales":52,"checked":"2026-12-27","source":"m"},{"brand":"Sezane","item":"cardigan","type":"sweater","median":65.0,"low":45.5,"high":79.94,"sales":29,"checked":"2026-12-27","source":"m"},{"brand":"Soia & Kyo","item":"coat","type":"jacket","median":62.0,"low":44.5,"high":95.02,"sales":54,"checked":"2026-12-27","source":"m"},{"brand":"Spyder","item":"ski jacket","type":"jacket","median":32.75,"low":20.29,"high":53.2,"sales":52,"checked":"2026-12-27","source":"m"},{"brand":"Starter","item":"vintage team jacket","type":"jacket","median":90.0,"low":56.0,"high":150.0,"sales":2418,"checked":"2026-11-07","source":"u"},{"brand":"Starter","item":"vintage satin jacket","type":"jacket","median":110.0,"low":80.0,"high":157.0,"sales":491,"checked":"2026-11-07","source":"u"},{"brand":"Stussy","item":"hoodie","type":"hoodie","median":55.0,"low":37.0,"high":72.5,"sales":37,"checked":"2026-12-27","source":"m"},{"brand":"Stussy","item":"T-shirt","type":"tee","median":25.0,"low":18.0,"high":47.5,"sales":29,"checked":"2026-12-31","source":"m"},{"brand":"Supreme","item":"box logo hoodie","type":"hoodie","median":150.0,"low":112.49,"high":190.0,"sales":51,"checked":"2026-12-31","source":"m"},{"brand":"Supreme","item":"T-shirt","type":"tee","median":40.0,"low":26.25,"high":60.0,"sales":36,"checked":"2026-12-31","source":"m"},{"brand":"Tommy Bahama","item":"shirt","type":"shirt","median":16.0,"low":10.0,"high":24.41,"sales":36,"checked":"2026-12-27","source":"m"},{"brand":"Tommy Hilfiger","item":"shirt","type":"shirt","median":13.92,"low":8.88,"high":22.32,"sales":24,"checked":"2026-11-29","source":"m"},{"brand":"Tommy Hilfiger","item":"sweater","type":"sweater","median":18.5,"low":11.0,"high":27.75,"sales":32,"checked":"2026-12-27","source":"m"},{"brand":"Under Armour","item":"hoodie","type":"hoodie","median":14.24,"low":11.85,"high":19.49,"sales":40,"checked":"2026-12-31","source":"m"},{"brand":"Uniqlo","item":"cashmere sweater","type":"sweater","median":24.3,"low":20.0,"high":31.49,"sales":19,"checked":"2026-12-31","source":"m"},{"brand":"Uniqlo","item":"Ultra Light Down jacket","type":"jacket","median":28.04,"low":22.12,"high":32.29,"sales":40,"checked":"2026-12-31","source":"m"},{"brand":"Vanson","item":"leather jacket","type":"jacket","median":255.0,"low":196.75,"high":349.99,"sales":50,"checked":"2026-12-31","source":"m"},{"brand":"Versace","item":"button-up shirt","type":"shirt","median":280.0,"low":199.0,"high":495.0,"sales":56,"checked":"2026-11-15","source":"e"},{"brand":"Vince","item":"cashmere sweater","type":"sweater","median":35.0,"low":20.73,"high":46.25,"sales":46,"checked":"2026-12-25","source":"m"},{"brand":"Vineyard Vines","item":"shirt","type":"shirt","median":17.88,"low":12.67,"high":22.27,"sales":26,"checked":"2026-12-27","source":"m"},{"brand":"Vineyard Vines","item":"sweater","type":"sweater","median":20.0,"low":15.0,"high":25.0,"sales":53,"checked":"2026-12-27","source":"m"},{"brand":"White + Warren","item":"sweater","type":"sweater","median":35.0,"low":22.49,"high":50.74,"sales":52,"checked":"2026-12-27","source":"m"},{"brand":"Wilsons Leather","item":"jacket","type":"jacket","median":49.39,"low":25.0,"high":70.41,"sales":52,"checked":"2026-12-27","source":"m"},{"brand":"Woolrich","item":"jacket","type":"jacket","median":49.48,"low":28.69,"high":66.25,"sales":54,"checked":"2026-12-27","source":"m"},{"brand":"Wrangler","item":"denim jacket","type":"jacket","median":35.48,"low":24.75,"high":62.0,"sales":50,"checked":"2026-12-27","source":"m"},{"brand":"Wrangler","item":"pearl snap shirt","type":"shirt","median":16.6,"low":13.0,"high":34.28,"sales":27,"checked":"2026-12-27","source":"m"}];
+const SRC={m:'Mustgo',e:'EasyFlip',u:'Underpriced',f:'FlipTip'};
+// Turns words read by the camera into a brand, an item and a price. No page code in here, so it can be tested alone.
+const STRICT=new Set(['CHAMPION','SUPREME','COLUMBIA','STARTER','BURTON','SCHOTT','MARMOT','MISSONI','EVERLANE','MADEWELL','WOOLRICH','MONCLER']);
+const ALIAS={'The North Face':['THENORTHFACE','NORTHFACE'],'Polo Ralph Lauren':['POLOBYRALPHLAUREN','POLORALPHLAUREN','RALPHLAUREN'],'RRL':['RRL','DOUBLERL','RALPHLAURENRRL'],
+"Levi's":['LEVIS','LEVISTRAUSS'],'BAPE':['BAPE','ABATHINGAPE','BATHINGAPE'],'Harley-Davidson':['HARLEYDAVIDSON'],'Fear of God Essentials':['FEAROFGODESSENTIALS','ESSENTIALSFEAROFGOD'],
+'Stussy':['STUSSY'],'Versace':['GIANNIVERSACE','VERSACE'],'Alo Yoga':['ALOYOGA'],'Wilsons Leather':['WILSONSLEATHER','WILSONS'],'White + Warren':['WHITEWARREN'],'Lululemon':['LULULEMON','LULULEMONATHLETICA']};
+// Words that name a style. They only count together with the brand.
+const MODEL={'Alpha jacket':['ALPHA'],'Atom jacket':['ATOM'],'Beta jacket':['BETA'],'Cerium jacket':['CERIUM'],'Proton jacket':['PROTON'],'Super Puff':['SUPERPUFF'],'Cocoon coat':['COCOON'],'TNA hoodie':['TNA'],
+'Beaufort jacket':['BEAUFORT'],'Bedale jacket':['BEDALE'],'quilted jacket':['QUILTED'],'Chilliwack bomber':['CHILLIWACK'],'Expedition parka':['EXPEDITION'],'HyBridge jacket':['HYBRIDGE'],'Detroit jacket':['DETROITJACKET'],'chore coat':['CHORE'],
+'Bugaboo jacket':['BUGABOO'],'PFG shirt':['PFG'],'vintage 3D Emblem tee':['3DEMBLEM'],'Rollneck sweater':['ROLLNECK'],'Maya jacket':['MAYA'],'Tech Fleece':['TECHFLEECE'],'ACG jacket':['ACG'],'Denali fleece':['DENALI'],'McMurdo parka':['MCMURDO'],'Nuptse jacket':['NUPTSE'],'ThermoBall jacket':['THERMOBALL'],
+'Better Sweater':['BETTERSWEATER'],'Down Sweater':['DOWNSWEATER'],'Houdini jacket':['HOUDINI'],'Nano Puff':['NANOPUFF'],'Retro-X fleece':['RETROX'],'Synchilla Snap-T':['SYNCHILLA','SNAPT'],'Torrentshell':['TORRENTSHELL'],'Westerley cardigan':['WESTERLEY'],'rugby shirt':['RUGBY'],'cable-knit sweater':['CABLEKNIT'],'vintage satin jacket':['SATIN'],'box logo hoodie':['BOXLOGO'],'Define jacket':['DEFINE'],'Scuba hoodie':['SCUBA'],'Align tank':['ALIGN'],'Reverse Weave':['REVERSEWEAVE']};
+const FAKED=new Set(['Moncler','Canada Goose','Supreme','BAPE',"Arc'teryx",'Burberry','Versace','Stussy','Fear of God Essentials','Moose Knuckles','Polo Ralph Lauren','The North Face']);
+const clean=s=>s.normalize('NFD').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
+const TYPES={jacket:'Jacket / coat / fleece',vest:'Vest',hoodie:'Hoodie / sweatshirt',sweater:'Sweater',shirt:'Button-up / blouse',polo:'Polo / rugby',tee:'T-shirt / tank'};
+function dist(a,b,max){
+  if(Math.abs(a.length-b.length)>max)return max+1;
+  let p=[...Array(b.length+1).keys()];
+  for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}
+  return p[b.length];
 }
-const lines=id=>$(id).value.split('\n').map(x=>x.trim()).filter(Boolean);
-const plain=['a plain solid color t-shirt','a plain basic sweatshirt','a plain polo shirt','an ordinary button-up shirt','a cheap modern printed t-shirt','ordinary pants','a room, a shelf, a person\'s face or a random object'];
-let on=false,ocr,last='',saved=new Map(),audio;
-function beep(){
-  if(!audio)return;
-  const o=audio.createOscillator();o.frequency.value=880;o.connect(audio.destination);o.start();o.stop(audio.currentTime+.2);
-}
-const c=document.createElement('canvas');
-const clean=t=>t.toLowerCase().replace(/[^a-z]/g,'');
-let hits=[];try{hits=JSON.parse(localStorage.getItem('hits'))||[]}catch{}
-function keep(){try{localStorage.setItem('hits',JSON.stringify(hits))}catch{}}
-function draw(){
-  const n=x=>hits.filter(h=>h.verdict===x).length;
-  $('score').textContent=hits.length?n('Good call')+' good, '+n('False alarm')+' false alarms':'';
-  $('list').replaceChildren();
-  for(const hit of hits){
-  const li=document.createElement('li'),img=new Image();
-  img.src=hit.img;
-  li.append(img,hit.text,document.createElement('br'));
-  const q=encodeURIComponent(hit.key.replace(/^(a|an) /,''));
-  for(const [site,url] of [
-    ['eBay sold','https://www.ebay.com/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw='],
-    ['Poshmark','https://poshmark.com/search?query='],
-    ['Depop','https://www.depop.com/search/?q='],
-    ['Mercari','https://www.mercari.com/search/?keyword=']]){
-    const link=document.createElement('a');
-    link.href=url+q;link.target='_blank';link.rel='noopener';link.textContent=site;
-    link.style.cssText='display:inline-block;margin:8px 14px 0 0;color:#b9a0ff';
-    li.append(link);
+const runs=t=>{const o=[];for(let i=0;i<t.length;i++)for(let n=1,s='';n<=5&&i+n<=t.length;n++)o.push(s+=t[i+n-1]);return o};
+function readBrand(words,db){
+  const t=words.map(clean).filter(Boolean),r=runs(t);
+  let best=null;
+  for(const brand of new Set(db.map(x=>x.brand)))for(const a of ALIAS[brand]||[clean(brand)]){
+    const slack=STRICT.has(a)||a.length<7?0:a.length>=12?2:1;
+    for(const s of r){
+      const d=s===a?0:slack?dist(s,a,slack):9;
+      if(d<=slack&&(!best||a.length-d*3>best.score))best={brand,score:a.length-d*3,sure:d===0&&a.length>=8};
+    }
   }
-  for(const choice of ['Good call','False alarm']){
-    const btn=document.createElement('button');btn.textContent=(hit.verdict===choice?'✓ ':'')+choice;
-    btn.style.cssText='width:48%;margin:8px 2% 0 0;font-size:16px;padding:10px';
-    btn.onclick=()=>{hit.verdict=choice;keep();draw()};
-    li.append(btn);
+  if(!best)return null;
+  // Cheaper sister labels that share the famous name.
+  const all=t.join('');
+  if(best.brand==='Polo Ralph Lauren'){
+    if(/LAURENRALPHLAUREN/.test(all)&&!all.includes('POLO'))return{decoy:'Lauren Ralph Lauren'};
+    if(all.includes('CHAPS'))return{decoy:'Chaps Ralph Lauren'};
   }
-  $('list').append(li);
-  }
+  const models=db.filter(x=>x.brand===best.brand&&(MODEL[x.item]||[]).some(k=>r.includes(k))).map(x=>x.item);
+  return{brand:best.brand,sure:best.sure,models,usa:/MADEINUSA|MADEINTHEUSA/.test(all)};
 }
-draw();
-function alertGem(key,text){
-  if(Date.now()-(saved.get(key)||0)<20000)return;
-  saved.set(key,Date.now());
-  beep();v.classList.add('hit');setTimeout(()=>v.classList.remove('hit'),2000);
-  const t=document.createElement('canvas');t.width=240;t.height=240*c.height/c.width;
-  t.getContext('2d').drawImage(c,0,0,t.width,t.height);
-  hits.unshift({key,text,img:t.toDataURL('image/jpeg',.7),verdict:''});
-  hits=hits.slice(0,40);keep();draw();
+const keep=(m,cost)=>m*(1-.136)-.4-cost; // eBay fee, buyer pays postage
+function value(hit,type,db,cost,want){
+  const rows=db.filter(x=>x.brand===hit.brand),inType=type?rows.filter(x=>x.type===type):rows;
+  if(type&&!inType.length)return{level:'unknown',rows,more:[]};
+  const named=inType.filter(x=>hit.models.includes(x.item));
+  const plain=inType.filter(x=>!MODEL[x.item]);
+  const use=named.length?named:plain.length?plain:inType;
+  const floor=Math.min(...use.map(x=>x.median)),top=Math.max(...use.map(x=>x.median));
+  const level=keep(floor,cost)>=want?'gem':keep(top,cost)>=want?'check':'skip';
+  const more=inType.filter(x=>!use.includes(x)&&x.median>top&&keep(x.median,cost)>=want).sort((a,b)=>b.median-a.median);
+  return{level:level==='skip'&&more.length?'check':level,use,more,low:Math.min(...use.map(x=>x.low)),high:Math.max(...use.map(x=>x.high)),floor,top,profit:keep(floor,cost)};
 }
-const M='Xenova/clip-vit-base-patch32';
-let proc,tok,txt,vis,labels=[],vecs=[],reading=false;
-const unit=a=>{const n=Math.hypot(...a);return a.map(x=>x/n)};
-async function learn(){            // runs once, and again only if you edit the designs
-  labels=[...lines('de'),...plain];
-  const {text_embeds}=await txt(tok(labels.map(l=>'a photo of '+l),{padding:true,truncation:true}));
-  vecs=text_embeds.tolist().map(unit);
+
+const $=id=>document.getElementById(id),v=$('v'),usd=n=>'$'+Math.round(n),el=(t,s,c)=>{const e=document.createElement(t);if(s!=null)e.textContent=s;if(c)e.className=c;return e};
+let worker,on=false,type='',hits=[],last=null,sound,turn=0;const log=[];
+for(const [k,n] of [['','Not sure'],...Object.entries(TYPES)]){const b=el('button',n);b.setAttribute('aria-pressed',k==='');b.onclick=()=>{type=k;for(const x of $('types').children)x.setAttribute('aria-pressed',x===b);if(last)show(last,false)};$('types').append(b)}
+function beep(){navigator.vibrate?.([200,80,200]);if(!sound)return;[880,1320].forEach((f,i)=>{const o=sound.createOscillator(),g=sound.createGain();o.frequency.value=f;g.gain.value=.2;o.connect(g).connect(sound.destination);o.start(sound.currentTime+i*.15);o.stop(sound.currentTime+i*.15+.13)})}
+function show(hit,alert=true){
+  last=hit;const c=$('card');c.replaceChildren();
+  if(hit.decoy){c.className='skip';c.append(el('b',hit.decoy,'big'),el('p','This is a cheaper sister label of Polo Ralph Lauren. Not in the price database, so don\u2019t use Polo prices for it.'));return}
+  const r=value(hit,type,DB,+$('cost').value||0,+$('want').value||0);c.className=r.level;
+  const one=r.use?.length===1?r.use[0]:null,name=hit.brand+(one?' '+one.item:'');
+  c.append(el('b',{gem:'GEM: ',check:'CHECK THIS: ',skip:'Skip: ',unknown:'No price: '}[r.level]+name,'big'));
+  if(r.level==='unknown')c.append(el('p','I know this brand, but not that kind of item. I have: '+r.rows.map(x=>x.item).join(', ')+'.'));
+  else if(one){c.append(el('p','Usually sells for about '+usd(one.median)+' ('+usd(one.low)+' to '+usd(one.high)+').'),el('p',r.profit>0?'You\u2019d keep about '+usd(r.profit)+' after eBay\u2019s fee and the thrift price, if the buyer pays shipping.':'You\u2019d lose money at the typical price.'),el('small',one.sales+' sales, checked '+one.checked+', '+SRC[one.source]))}
+  else{c.append(el('p','It depends what it is. Tap the type below to narrow it down:'));const u=el('ul');for(const x of r.use)u.append(el('li',x.item+': about '+usd(x.median)+' ('+usd(x.low)+' to '+usd(x.high)+')'));c.append(u)}
+  if(r.more?.length)c.append(el('p','Worth more if it\u2019s the '+r.more.slice(0,4).map(x=>x.item+' ('+usd(x.median)+')').join(', ')+'.'));
+  if(hit.usa)c.append(el('p','The tag says Made in USA. It may be older and worth more, so check sold listings.'));
+  if(FAKED.has(hit.brand))c.append(el('p','Often faked. Check the stitching and labels before you pay up.'));
+  const a=el('a','See sold listings on eBay');a.href='https://www.ebay.com/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw='+encodeURIComponent(name);a.target='_blank';a.rel='noopener';c.append(el('p'));c.lastChild.append(a);
+  if(alert){if(r.level==='gem'||r.level==='check')beep();log.unshift((r.level==='gem'?'GEM ':r.level==='check'?'Check ':'Skip ')+name+(r.use?' '+usd(r.floor)+(r.top>r.floor?' to '+usd(r.top):''):''));$('log').replaceChildren(...log.slice(0,30).map(x=>el('li',x)))}
 }
-async function readTag(){          // slower, so it runs on the side
-  reading=true;
-  const copy=document.createElement('canvas');copy.width=c.width;copy.height=c.height;copy.getContext('2d').drawImage(c,0,0);
-  try{
-    const seen=clean((await ocr.recognize(copy)).data.text);
-    for(const name of lines('br'))if(clean(name)&&seen.includes(clean(name))){s.textContent='💎 Brand: '+name;alertGem(name,'Brand on tag: '+name)}
-  }finally{reading=false}
+function frame(){ // swaps between the middle box, enlarged, and the whole picture
+  const w=v.videoWidth,h=v.videoHeight,mid=turn++%3!==2,sw=mid?w*.76:w,sh=mid?h*.48:h,k=Math.min(mid?2:1,1100/sw),c=document.createElement('canvas');
+  c.width=sw*k;c.height=sh*k;const g=c.getContext('2d');g.filter='grayscale(1) contrast(1.3)';g.drawImage(v,(w-sw)/2,(h-sh)/2,sw,sh,0,0,c.width,c.height);return c;
 }
-async function look(){
-  const {image_embeds}=await vis(await proc(RawImage.fromCanvas(c)));
-  const img=unit(image_embeds.tolist()[0]);
-  const e=vecs.map(t=>Math.exp(100*t.reduce((a,x,i)=>a+x*img[i],0)));
-  const i=e.indexOf(Math.max(...e));
-  return {label:labels[i],score:e[i]/e.reduce((a,x)=>a+x,0)};
-}
-async function step(){
-  const t0=performance.now();
-  if(!v.videoWidth)return;
-  const box=v.clientWidth/v.clientHeight||1;
-  const w=Math.min(v.videoWidth,v.videoHeight*box),h=Math.min(v.videoHeight,v.videoWidth/box);
-  const k=Math.min(1,1000/Math.max(w,h));
-  c.width=w*k;c.height=h*k;
-  c.getContext('2d').drawImage(v,(v.videoWidth-w)/2,(v.videoHeight-h)/2,w,h,0,0,c.width,c.height);
-  const top=await look();
-  const hit=lines('de').includes(top.label)&&top.score>0.4?top.label:'';
-  if(hit&&hit===last){s.textContent='💎 Check this: '+hit;alertGem(hit,hit+' ('+Math.round(top.score*100)+'% match)')}
-  else s.textContent='Scanning… '+((performance.now()-t0)/1000).toFixed(1)+'s per look';
-  last=hit;
-  if(ocr&&!reading)readTag().catch(()=>{});
+function seen(hit){
+  const now=Date.now();if(!hit)return;const key=hit.brand||hit.decoy;
+  hits=hits.filter(x=>now-x.t<12000);hits.push({key,t:now});
+  if(!hit.sure&&!hit.decoy&&hits.filter(x=>x.key===key).length<2){$('status').textContent='Maybe '+key+'. Hold it steady\u2026';return}
+  const same=last&&(last.brand||last.decoy)===key&&now-last.t<30000;
+  if(same){const add=(hit.models||[]).filter(m=>!last.models.includes(m));last.t=now;if(!add.length)return;hit.models=[...last.models,...add]}
+  show({...hit,t:now});
 }
 async function loop(){
   while(on){
-    try{await step()}catch(e){s.textContent='Scan hiccup: '+e.message}
-    await new Promise(r=>setTimeout(r,30));
+    if(v.videoWidth){
+      const {data}=await worker.recognize(frame(),{},{blocks:true,text:false});
+      const words=(data.blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines.flatMap(l=>l.words))).filter(w=>w.confidence>45).map(w=>w.text);
+      if(!on)break;
+      const good=words.filter(w=>clean(w).length>2);
+      $('status').textContent=good.length?'Reading: '+good.slice(0,8).join(' '):'Scanning\u2026 move closer to a tag or a logo with words.';
+      seen(readBrand(words,DB));
+    }
+    await new Promise(r=>setTimeout(r,120));
   }
 }
-b.onclick=async()=>{
-  audio??=new AudioContext();audio.resume();
-  if(on){on=false;b.textContent='Start scanning';return}
+function stop(msg){on=false;v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=null;$('cam').textContent='Start scanning';$('status').textContent=msg}
+$('cam').onclick=async()=>{
+  if(on)return stop('Stopped.');
+  $('cam').disabled=true;
   try{
-    if(!v.srcObject){v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920}}});await v.play()}
-    on=true;b.textContent='Stop';navigator.wakeLock?.request('screen').catch(()=>{});loop();
-  }catch{s.textContent='Allow camera access, then try again.'}
+    sound??=new (window.AudioContext||window.webkitAudioContext)();sound.resume();
+    $('status').textContent='Starting camera\u2026';
+    v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}});await v.play();
+    if(!worker){$('status').textContent='Loading the reader (first time only)\u2026';worker=await Tesseract.createWorker('eng',1,window.OCR_PATHS||{});await worker.setParameters({tessedit_pageseg_mode:'11'})}
+    on=true;$('cam').textContent='Stop scanning';loop().catch(e=>stop('The reader stopped: '+e.message));
+  }catch(e){stop(e.name==='NotAllowedError'?'Allow camera access, then try again.':'Couldn\u2019t start: '+(e.message||e))}
+  $('cam').disabled=false;
 };
-document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden||!v.srcObject)return;
-  on=false;v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null;b.textContent='Start scanning';
-});
-try{
-  const progress_callback=p=>{if(p.status==='progress'&&p.file.endsWith('.onnx'))s.textContent='Downloading recognizer '+Math.round(p.progress)+'%'};
-  proc=await AutoProcessor.from_pretrained(M);
-  tok=await AutoTokenizer.from_pretrained(M);
-  txt=await CLIPTextModelWithProjection.from_pretrained(M,{dtype:'q8',progress_callback});
-  try{  // phone graphics chip if available, much faster
-    if(!navigator.gpu)throw 0;
-    vis=await CLIPVisionModelWithProjection.from_pretrained(M,{device:'webgpu',dtype:'fp16',progress_callback});
-  }catch{vis=await CLIPVisionModelWithProjection.from_pretrained(M,{dtype:'q8',progress_callback})}
-  await learn();
-  try{ocr=await Tesseract.createWorker('eng')}catch{}
-  try{await vis(await proc(RawImage.fromCanvas(Object.assign(document.createElement('canvas'),{width:224,height:224}))))}
-  catch{vis=await CLIPVisionModelWithProjection.from_pretrained(M,{dtype:'q8',progress_callback})}
-  b.disabled=false;b.textContent='Start scanning';s.textContent=ocr?'Ready. Flip through the rack one piece at a time.':'Ready (design only, tag reader didn’t load).';
-}catch(e){b.textContent='Couldn’t load';s.textContent='Check your connection and reload. '+e.message}
+for(const id of ['cost','want'])$(id).oninput=()=>last&&show(last,false);
+$('about').textContent=DB.length+' kinds of tops from '+new Set(DB.map(x=>x.brand)).size+' brands, checked November and December 2026.';
+$('search').oninput=()=>{const q=clean($('search').value);$('list').replaceChildren(...(q?DB.filter(x=>clean(x.brand+x.item).includes(q)).slice(0,25):[]).map(x=>el('li',x.brand+' '+x.item+': about '+usd(x.median)+' ('+usd(x.low)+' to '+usd(x.high)+')')))};
 </script></body></html>
