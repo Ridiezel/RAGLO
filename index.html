@@ -5,6 +5,8 @@
 h1{font-size:20px;margin:4px 0 10px}h2{font-size:17px;margin:24px 0 8px}
 #stage{position:relative;background:#000;border-radius:12px;overflow:hidden;min-height:200px}video{display:block;width:100%;max-height:52vh;object-fit:cover}
 #aim{position:absolute;inset:26% 12%;border:2px dashed #ffffff88;border-radius:10px;pointer-events:none}
+#flag{position:absolute;left:8px;right:8px;bottom:8px;padding:10px 12px;border-radius:10px;background:#24201bee;display:none;pointer-events:none}#flag b{display:block;font-size:19px;line-height:1.2}#flag span{font-size:24px;font-weight:700}#flag.gem,#flag.check,#flag.skip,#flag.common{display:block}#flag.gem{background:#0f7a3cf2;color:#fff}#flag.check{background:#f0b429f2;color:#1b1500}
+#stage.hit::after{content:"";position:absolute;inset:0;border:10px solid #3ddc84;border-radius:12px;pointer-events:none;animation:hit .45s 4 alternate}@keyframes hit{from{background:#3ddc8466}to{background:#3ddc8400}}@media(prefers-reduced-motion:reduce){#stage.hit::after{animation:none}}
 #status{margin:10px 0;color:#c9c1b4;min-height:1.4em}
 button,input{font:inherit;color:inherit;border-radius:10px;border:1px solid #4a443b;background:#24201b;padding:12px}
 #cam{width:100%;background:#f0b429;color:#1b1500;border:0;font-weight:700;margin-top:10px}
@@ -15,7 +17,7 @@ button,input{font:inherit;color:inherit;border-radius:10px;border:1px solid #4a4
 ul{list-style:none;padding:0;margin:0}.pair{display:flex;gap:10px}.pair button{flex:1;margin-top:10px}#light,#clear{display:none}#bar{height:6px;border-radius:3px;background:#352f28;overflow:hidden;display:none}#bar i{display:block;height:100%;width:0;background:#f0b429;transition:width .3s}li{padding:10px 0;border-bottom:1px solid #352f28}#search{width:100%}
 </style></head><body>
 <h1>RAGLO Tops</h1>
-<div id="stage"><video id="v" playsinline muted></video><div id="aim"></div></div>
+<div id="stage"><video id="v" playsinline muted></video><div id="aim"></div><div id="flag" aria-hidden="true"></div></div>
 <div class="pair"><button id="cam">Start scanning</button><button id="light">Light on</button></div>
 <div id="bar"><i></i></div>
 <p id="status" role="status">Point it at neck tags, labels and logos. Any angle works. For a small logo, get close.</p>

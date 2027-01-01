@@ -45,13 +45,19 @@ function boxes(p,w,h){
   }
   return out;
 }
-const canvas=(w,h)=>new OffscreenCanvas(w,h).getContext('2d',{willReadFrequently:true});
+// The same few canvases are used for every look. Safari is slow to give back the memory of new ones.
+const kept={};
+function canvas(name,w,h){
+  const g=kept[name]??=new OffscreenCanvas(w,h).getContext('2d',{willReadFrequently:name!=='photo'}),c=g.canvas;
+  if(c.width!==w||c.height!==h){c.width=w;c.height=h}else{g.resetTransform();g.clearRect(0,0,w,h)}
+  return g;
+}
 function cut(src,r,k,w,flip){ // straightens one line of text to 48 pixels tall
-  const g=canvas(w,48),s=48/(r.h*k);g.fillStyle='#808080';g.fillRect(0,0,w,48);
+  const g=canvas('line',w,48),s=48/(r.h*k);g.fillStyle='#808080';g.fillRect(0,0,w,48);
   g.translate(r.w*k*s/2,24);g.rotate(-r.a+(flip?Math.PI:0));g.scale(s,s);g.drawImage(src,-r.cx*k,-r.cy*k);return g.getImageData(0,0,w,48);
 }
 async function spot(bmp){ // strongest match for each picture logo
-  const N=448,k=N/Math.max(bmp.width,bmp.height),g=canvas(N,N),n=N*N,a=new Float32Array(n*3);g.fillStyle='#7f7f7f';g.fillRect(0,0,N,N);g.imageSmoothingQuality='high';
+  const N=448,k=N/Math.max(bmp.width,bmp.height),g=canvas('spot',N,N),n=N*N,a=new Float32Array(n*3);g.fillStyle='#7f7f7f';g.fillRect(0,0,N,N);g.imageSmoothingQuality='high';
   g.drawImage(bmp,0,0,bmp.width*k,bmp.height*k);const d=g.getImageData(0,0,N,N).data;
   for(let i=0;i<n;i++)for(let c=0;c<3;c++)a[c*n+i]=d[i*4+c];
   const o=await run(logo,new ort.Tensor('float32',a,[1,3,N,N])),m=o.data,each=m.length/LOGOS.length;
@@ -59,8 +65,8 @@ async function spot(bmp){ // strongest match for each picture logo
 }
 async function read(bmp,side){
   const W=bmp.width,H=bmp.height,S=Math.min(1,side/Math.max(W,H)),w=Math.max(32,Math.round(W*S/32)*32),h=Math.max(32,Math.round(H*S/32)*32);
-  const k=W/w,src=new OffscreenCanvas(W,Math.round(h*k));src.getContext('2d').drawImage(bmp,0,0,src.width,src.height);
-  const g=canvas(w,h);g.drawImage(src,0,0,w,h);
+  const k=W/w,photo=canvas('photo',W,Math.round(h*k)),src=photo.canvas;photo.drawImage(bmp,0,0,src.width,src.height);
+  const g=canvas('page',w,h);g.drawImage(src,0,0,w,h);
   const map=await run(det,tensor(g.getImageData(0,0,w,h),[.485,.456,.406],[.229,.224,.225]));
   const found=boxes(map.data,w,h).sort((a,b)=>b.w*b.h-a.w*a.h).slice(0,10),lines=[];
   for(const r of found){

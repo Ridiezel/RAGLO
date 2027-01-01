@@ -14,16 +14,20 @@ function setType(k){type=k;for(const b of $('types').children)b.setAttribute('ar
 for(const[k,n]of[['','Not sure'],...Object.entries(TYPES)]){const b=el('button',n);b.dataset.k=k;b.onclick=()=>{setType(k);if(last){show(last);note(last)}};$('types').append(b)}setType('');
 for(const k of['cost','want']){$(k).value=mem.get(k,$(k).value);$(k).oninput=()=>{mem.set(k,$(k).value);if(last)show(last)}}
 
-function beep(){navigator.vibrate?.([200,80,200]);if(!sound)return;[880,1320].forEach((f,i)=>{const o=sound.createOscillator(),g=sound.createGain();o.frequency.value=f;g.gain.value=.25;o.connect(g).connect(sound.destination);o.start(sound.currentTime+i*.15);o.stop(sound.currentTime+i*.15+.13)})}
+function beep(gem){navigator.vibrate?.([200,80,200]);if(gem){const s=$('stage');s.classList.remove('hit');void s.offsetWidth;s.classList.add('hit');clearTimeout(beep.t);beep.t=setTimeout(()=>s.classList.remove('hit'),1800)}if(!sound)return;if(sound.state!=='running')sound.resume();[880,1320].forEach((f,i)=>{const o=sound.createOscillator(),g=sound.createGain();o.frequency.value=f;g.gain.value=.25;o.connect(g).connect(sound.destination);o.start(sound.currentTime+i*.15);o.stop(sound.currentTime+i*.15+.13)})}
 const price=hit=>value(hit,type,DB,+$('cost').value||0,+$('want').value||0);
 const label=(hit,r)=>hit.brand+(r.use?.length===1?' '+r.use[0].item:'');
+// The answer, right on the camera picture, so nobody has to scroll to see the price. It goes away once the top is out of view.
+function flag(level,name,money){const f=$('flag');clearTimeout(flag.t);f.className=level||'';f.replaceChildren();if(!level)return;f.append(el('b',name));if(money)f.append(el('span',money));flag.hold()}
+flag.hold=()=>{if(!$('flag').className)return;clearTimeout(flag.t);flag.t=setTimeout(()=>flag(),8000)};
+function raise(hit,r){flag(r.level,{gem:'GEM: ',check:'CHECK THIS: ',skip:'Skip: ',common:'Common: '}[r.level]+label(hit,r),r.bare?(r.level==='check'?'No price yet':''):(usd(r.floor)===usd(r.top)?'About '+usd(r.top):usd(r.floor)+' to '+usd(r.top))+(r.mixed?' resale':' used'))}
 function show(hit){
   last=hit;const c=$('card');c.replaceChildren();
-  const r=price(hit),one=r.use?.length===1?r.use[0]:null,name=label(hit,r);c.className=r.level;
+  const r=price(hit),one=r.use?.length===1?r.use[0]:null,name=label(hit,r);c.className=r.level;raise(hit,r);
   c.append(el('b',{gem:'GEM: ',check:'CHECK THIS: ',skip:'Skip: ',common:'Common: '}[r.level]+name,'big'));
   if(hit.group&&(r.bare||HOT.has(hit.group)))c.append(el('p',GROUP[hit.group]+'.'));
   if(r.bare){
-    c.append(el('p',r.level==='check'?(hit.group==='band'?'Older originals can be worth a lot and new reprints usually aren\u2019t. Look at the neck tag and the print year, then check sold listings.':'I don\u2019t have a price for this one yet. It could be worth a lot, so check sold listings before you pass.'):'Usually not worth much used. I don\u2019t have an exact price.'));
+    c.append(el('p',r.level==='check'?(hit.group==='band'?'Older originals can be worth a lot and new reprints usually aren\u2019t. Look at the neck tag and the print year, then check sold listings. As a rough guide, vintage single-stitch band tees sell used for about $60 ($30 to $130).':'I don\u2019t have a price for this one yet. It could be worth a lot, so check sold listings before you pass.'):'Usually not worth much used. I don\u2019t have an exact price.'));
     if(r.rows.length)c.append(el('p','Prices I do have: '+r.rows.slice(0,5).map(x=>x.item+' ('+usd(x.median)+')').join(', ')+'.'));
   }
   else if(one){c.append(el('p',(one.mixed?'Resells for about ':'Used ones sell for about ')+usd(one.median)+range(one)+'.'),el('p',r.profit>0?'You\u2019d keep about '+usd(r.profit)+' after a 13.6% selling fee and the thrift price, if the buyer pays shipping.':'You\u2019d lose money at the typical price.'),...(r.mixed?[el('p','Those sales may include unworn pieces, so a used one could go for less. Check the used sales below.')]:[]),...(r.rough?[el('p','That is the typical price for everything this brand sells, not just tops, so treat it as a rough guide.')]:[]),el('small',(one.sales?one.sales.toLocaleString('en-US')+' sales, ':'')+'checked '+one.checked+', '+SRC[one.source]))}
@@ -35,7 +39,7 @@ function show(hit){
   if(FAKED.has(hit.brand))c.append(el('p','Often faked. Check the stitching and labels before you pay up.'));
   const a=el('a','See used ones that sold on eBay'),p=el('p'),no=el('button','Wrong brand');
   a.href='https://www.ebay.com/sch/i.html?LH_Sold=1&LH_Complete=1&LH_ItemCondition=3000&_nkw='+encodeURIComponent(one?name:hit.brand+' '+(TYPES[type]||'').split(' / ')[0]);a.target='_blank';a.rel='noopener';p.append(a);
-  no.onclick=()=>{mute[hit.brand]=Date.now();log=log.filter(x=>x.id!==hit.id);save();last=null;hits=[];c.className='';$('status').textContent='OK, ignoring '+hit.brand+' for a minute.'};
+  no.onclick=()=>{mute[hit.brand]=Date.now();log=log.filter(x=>x.id!==hit.id);save();last=null;hits=[];c.className='';flag();$('status').textContent='OK, ignoring '+hit.brand+' for a minute.'};
   c.append(p,no);return r;
 }
 function save(){log=log.slice(0,100);mem.set('found',log);$('clear').style.display=log.length?'block':'none';$('log').replaceChildren(...(log.length?log.map(x=>el('li',x.text)):[el('li','Nothing yet.','dim')]))}
@@ -50,11 +54,12 @@ function seen(hit){
   if(!same&&!hit.sure&&hits.filter(x=>x.key===key).length<(hit.logo?3:2)){$('status').textContent='Maybe '+key+'. Hold it steady\u2026';return false}
   if(same){
     last.t=now;if(last.logo&&!hit.logo){last.logo=false;show(last)}const add=(hit.models||[]).filter(m=>!last.models.includes(m));
-    if(add.length||hit.usa&&!last.usa){last.models.push(...add);last.usa||=hit.usa;const before=price({...last,models:last.models.filter(m=>!add.includes(m))}).level,r=show(last);note(last);if(r.level==='gem'&&before!=='gem')beep()}
+    if(add.length||hit.usa&&!last.usa){last.models.push(...add);last.usa||=hit.usa;const before=price({...last,models:last.models.filter(m=>!add.includes(m))}).level,r=show(last);note(last);if(r.level==='gem'&&before!=='gem')beep(true)}
+    else raise(last,price(last));
     return true;
   }
   if(told&&now-told.t<3000)log=log.filter(x=>x.id!==told.id); // same tag, now recognized
-  told=null;looks=[];setType('');const old=log.find(x=>x.brand===key&&now-x.id<10000),next={...hit,id:old?old.id:now,t:now},r=show(next);note(next);if(!old&&r&&(r.level==='gem'||r.level==='check'))beep();return true;
+  told=null;looks=[];setType('');const old=log.find(x=>x.brand===key&&now-x.id<10000),next={...hit,id:old?old.id:now,t:now},r=show(next);note(next);if(!old&&r&&(r.level==='gem'||r.level==='check'))beep(r.level==='gem');return true;
 }
 
 // A tag that reads clearly but isn't a brand on either list: most likely something ordinary.
@@ -74,14 +79,14 @@ function plain(lines){
   looks.push({t:now,lines,got});
   if(!same&&!again||last&&now-last.t<8000||hits.some(x=>now-x.t<4000))return;
   const name=title();
-  if(same){told.t=now;told.keys.push(...got.map(g=>g.key).filter(k=>!told.keys.includes(k)));if(told.hidden||name===told.name)return}
+  if(same){told.t=now;told.keys.push(...got.map(g=>g.key).filter(k=>!told.keys.includes(k)));if(told.hidden)return;flag('common','Probably common: '+told.name);if(name===told.name)return}
   else told={id:now,t:now,keys:looks.flatMap(f=>f.got.map(g=>g.key))};
   const me=told;me.name=name;last=null;
   const c=$('card'),a=el('a','See used ones that sold on eBay'),p=el('p'),no=el('button','Hide this');c.className='common';
   a.href='https://www.ebay.com/sch/i.html?LH_Sold=1&LH_Complete=1&LH_ItemCondition=3000&_nkw='+encodeURIComponent(name);a.target='_blank';a.rel='noopener';p.append(a);
-  no.onclick=()=>{me.hidden=true;log=log.filter(x=>x.id!==me.id);save();c.replaceChildren();c.className=''};
+  no.onclick=()=>{me.hidden=true;log=log.filter(x=>x.id!==me.id);save();c.replaceChildren();c.className='';flag()};
   c.replaceChildren(el('b','Probably common: '+name,'big'),el('p','It isn\u2019t one of the '+WIDE.length.toLocaleString('en-US')+' brands I know, so it\u2019s most likely ordinary. If it looks special, check what it sold for.'),p,no);
-  const row=log.find(x=>x.id===me.id);if(row)row.text='Probably common: '+name;else log.unshift({id:me.id,text:'Probably common: '+name});save();
+  flag('common','Probably common: '+name);const row=log.find(x=>x.id===me.id);if(row)row.text='Probably common: '+name;else log.unshift({id:me.id,text:'Probably common: '+name});save();
 }
 
 // Between looks, keep the sharpest picture of each thing the camera passes, so a quick sweep still gets read.
@@ -97,7 +102,7 @@ async function sample(){
   if(busy||v.readyState<2||!v.videoWidth||document.hidden)return;busy=true;
   try{
     tg.drawImage(v,0,0,32,24);const sig=tg.getImageData(0,0,32,24).data,move=before?gap(sig,before):0,now=Date.now();before=sig;
-    if(prev&&gap(sig,prev)<=3&&idle>5)return; // nothing has changed since the last few looks
+    if(prev&&gap(sig,prev)<=3&&idle>5)return flag.hold(); // nothing has changed since the last few looks
     const s=sharp(),last=shots.at(-1),same=last&&gap(sig,last.sig)<14;if(same&&s<=last.s*1.05&&now-last.t<700)return;
     const pic=await createImageBitmap(v),x={pic,sig,move,s,t:now};
     const at=same?shots.indexOf(last):-1;if(at>=0){toss(last);shots[at]=x}else shots.push(x);
@@ -161,7 +166,7 @@ async function camera(){
   try{lock=await navigator.wakeLock?.request('screen')}catch{}
 }
 $('light').onclick=async()=>{const t=v.srcObject?.getVideoTracks()[0],go=$('light').textContent==='Light on';try{await t.applyConstraints({advanced:[{torch:go}]});$('light').textContent=go?'Light off':'Light on'}catch{}};
-function stop(msg){on=false;if(mem.get('two',0)==='on')mem.set('two',0);v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=null;lock?.release?.();lock=null;$('light').style.display='none';$('bar').style.display='none';$('cam').textContent='Start scanning';$('status').textContent=msg}
+function stop(msg){on=false;flag();if(mem.get('two',0)==='on')mem.set('two',0);v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=null;lock?.release?.();lock=null;$('light').style.display='none';$('bar').style.display='none';$('cam').textContent='Start scanning';$('status').textContent=msg}
 $('cam').onclick=async()=>{
   if(on)return stop('Stopped.');
   $('cam').disabled=true;
