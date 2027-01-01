@@ -31,6 +31,8 @@ function readBrand(words,db){
       if(d<=slack&&(!best||a.length-d*3>best.score))best={brand,score:a.length-d*3,sure:d===0&&a.length>=8};
     }
   }
+  // Under Armour's big chest print reads a few letters off when the shirt is creased. Needs a second look, like any unsure read.
+  if(!best&&db.some(x=>x.brand==='Under Armour'))for(let i=0;i+1<t.length;i++)if(t[i+1].length>3&&t[i+1].includes('M')&&t[i+1].length<8&&dist(t[i],'UNDER',1)<2&&dist(t[i]+t[i+1],'UNDERARMOUR',3)<4)best={brand:'Under Armour',score:1,sure:false};
   if(!best){const n=words.join(' ').match(/\bRN[\s#:.NoO]*(\d{5,6})\b/i)?.[1];if(RN[n])best={brand:RN[n],sure:false,rn:n}}
   if(!best)return null;
   // Cheaper sister labels that share the famous name.
@@ -40,6 +42,14 @@ function readBrand(words,db){
   const models=db.filter(x=>x.brand===best.brand&&(MODEL[x.item]||[]).some(k=>r.includes(k))).map(x=>x.item);
   return{brand:best.brand,sure:best.sure,rn:best.rn,models,usa:/MADEINUSA|MADEINTHEUSA/.test(all)};
 }
+// Brands people scan that have no free, sourced price yet. Naming them beats showing nothing.
+const UNPRICED={'FootJoy':['FOOTJOY','DRYJOYS'],'Salt Life':['SALTLIFE']};
+const DULL=/MADEIN|HECHO|FABRIQU|CHIN[AE]$|^CHN|^(VIETNAM|BANGLADESH|INDIA|INDONESIA|CAMBODIA|PAKISTAN|MEXICO|HONDURAS|TURKEY|THAILAND|GUATEMALA|ELSALVADOR|NICARAGUA|JORDANIE|SRILANKA|USA)$|COTTON|COTON|ALGODON|POLYEST|SPANDEX|ELASTAN|NYLON|RAYON|VISCOSE|WOOL$|MACHINE|WASH|TUMBLE|BLEACH|^IRON|DRYCLEAN|DRYLOW|REVERSE|EXCLUSIVE|^ESTD?|^(X*SMALL|X*LARGE|MEDIUM|SIZE|TALLA|TAILLE|REGULAR|CLASSICFIT|SLIMFIT)$|^RN\d|^CA\d/;
+// The clear words on a tag when no priced brand was found, as [{key,text}].
+function readPlain(lines){
+  return lines.map(l=>({key:clean(l.text),text:l.text.replace(/[^\p{L}\p{N}&' -]/gu,'').trim(),score:l.score})).filter(l=>l.score>=.88&&/^[A-Z]{5,}$/.test(l.key)&&/[AEIOUY]/.test(l.key)&&!DULL.test(l.key));
+}
+const unpriced=keys=>Object.keys(UNPRICED).find(b=>UNPRICED[b].some(a=>keys.some(k=>k.includes(a))));
 // A picture logo counts when it is clear and no other logo comes close.
 const LOGO_MIN=.7,LOGO_STRICT={Stussy:.8,'Harley-Davidson':.8,'Tommy Hilfiger':.8}; // set on 2,038 sports photos and 300 clothing photos
 function readLogo(logos,db){

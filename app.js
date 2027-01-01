@@ -2,7 +2,7 @@ const SRC={m:'Mustgo',e:'EasyFlip',u:'Underpriced',f:'FlipTip',c:'Closo'};
 const $=id=>document.getElementById(id),v=$('v'),usd=n=>'$'+Math.round(n).toLocaleString('en-US'),el=(t,s,c)=>{const e=document.createElement(t);if(s!=null)e.textContent=s;if(c)e.className=c;return e};
 const range=x=>x.low?' ('+usd(x.low)+' to '+usd(x.high)+')':'';
 const mem={get(k,d){try{return JSON.parse(localStorage.getItem('raglo-'+k))??d}catch{return d}},set(k,x){try{localStorage.setItem('raglo-'+k,JSON.stringify(x))}catch{}}};
-let DB=[],worker,ready,on=false,type='',hits=[],last=null,mute={},sound,lock,turn=0,prev=null,idle=0;
+let DB=[],worker,ready,on=false,type='',hits=[],last=null,mute={},sound,lock,turn=0,prev=null,idle=0,looks=[],told=null;
 let log=mem.get('found',[]);
 
 const prices=fetch('prices.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{DB=d.items;$('about').textContent=DB.length+' kinds of tops from '+new Set(DB.map(x=>x.brand)).size+' brands. Newest check: '+d.checked+'.'});
@@ -34,7 +34,7 @@ function show(hit){
   c.append(p,no);return r;
 }
 function save(){log=log.slice(0,100);mem.set('found',log);$('clear').style.display=log.length?'block':'none';$('log').replaceChildren(...(log.length?log.map(x=>el('li',x.text)):[el('li','Nothing yet.','dim')]))}
-function note(hit){const r=price(hit),text=({gem:'GEM ',check:'Check ',skip:'Skip ',unknown:''}[r.level])+label(hit,r)+(r.use?' '+usd(r.floor)+(r.top>r.floor?' to '+usd(r.top):''):''),i=log.findIndex(x=>x.id===hit.id);if(i<0)log.unshift({id:hit.id,text});else log[i].text=text;save()}
+function note(hit){const r=price(hit),text=({gem:'GEM ',check:'Check ',skip:'Skip ',unknown:''}[r.level])+label(hit,r)+(r.use?' '+usd(r.floor)+(usd(r.top)!==usd(r.floor)?' to '+usd(r.top):''):''),i=log.findIndex(x=>x.id===hit.id);if(i<0)log.unshift({id:hit.id,text});else log[i].text=text;save()}
 save();$('clear').onclick=()=>{log=[];save()};
 
 function seen(hit){
@@ -48,7 +48,35 @@ function seen(hit){
     if(add.length||hit.usa&&!last.usa){last.models.push(...add);last.usa||=hit.usa;const before=price({...last,models:last.models.filter(m=>!add.includes(m))}).level,r=show(last);note(last);if(r.level==='gem'&&before!=='gem')beep()}
     return true;
   }
-  setType('');const next={...hit,id:now,t:now},r=show(next);note(next);if(r&&(r.level==='gem'||r.level==='check'))beep();return true;
+  if(told&&now-told.t<3000)log=log.filter(x=>x.id!==told.id); // same tag, now recognized
+  told=null;looks=[];setType('');const next={...hit,id:now,t:now},r=show(next);note(next);if(r&&(r.level==='gem'||r.level==='check'))beep();return true;
+}
+
+// A tag that reads clearly but has no price still gets an answer, so you can tell it apart from a tag that wasn't read.
+const alike=(a,b)=>dist(a,b,a.length>7?2:1)<(a.length>7?3:2);
+function title(){ // the look whose words turned up most often in the other looks, so one misread letter doesn't stick
+  const n={},wide={};for(const f of looks)for(const g of f.got){n[g.key]=(n[g.key]||0)+1;if(!wide[g.key]||g.text.length>wide[g.key].length)wide[g.key]=g.text}
+  const best=looks.reduce((a,f)=>{const s=f.got.reduce((t,g)=>t+(n[g.key]>1?n[g.key]:.1),0);return s>a.s?{s,f}:a},{s:-1}).f;
+  return unpriced(Object.keys(n))||best.lines.filter(l=>wide[clean(l.text)]||/^[A-Za-z]{0,6} ?& ?[A-Za-z]{0,6}$/.test(l.text.trim())).map(l=>wide[clean(l.text)]||l.text.trim()).join(' ').split(/\s+/).slice(0,6).join(' ');
+}
+function plain(lines){
+  const now=Date.now(),got=readPlain(lines);if(!got.length)return;
+  if(got.some(g=>dist(g.key,'UNDER',1)<2)){$('status').textContent='Maybe Under Armour. Hold it flat and steady\u2026';return}
+  looks=looks.filter(f=>now-f.t<5000);
+  const again=looks.some(f=>f.got.some(x=>got.some(g=>alike(x.key,g.key)))),brand=unpriced(got.map(g=>g.key));
+  const same=told&&now-told.t<30000&&got.some(g=>told.keys.some(k=>alike(k,g.key)));
+  if(!same&&!again)looks=looks.filter(f=>now-f.t<2000);
+  looks.push({t:now,lines,got});
+  if(!same&&!again&&!brand||last&&now-last.t<8000||hits.some(x=>now-x.t<4000))return;
+  const name=title();
+  if(same){told.t=now;told.keys.push(...got.map(g=>g.key).filter(k=>!told.keys.includes(k)));if(told.hidden||name===told.name||unpriced(told.keys)===told.name)return}
+  else told={id:now,t:now,keys:looks.flatMap(f=>f.got.map(g=>g.key))};
+  const me=told;me.name=name;last=null;
+  const c=$('card'),a=el('a','See what it sold for on eBay'),p=el('p'),no=el('button','Hide this');c.className='unknown';
+  a.href='https://www.ebay.com/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw='+encodeURIComponent(name);a.target='_blank';a.rel='noopener';p.append(a);
+  no.onclick=()=>{me.hidden=true;log=log.filter(x=>x.id!==me.id);save();c.replaceChildren();c.className=''};
+  c.replaceChildren(el('b','No price yet: '+name,'big'),el('p','I can read this one, but it isn\u2019t in my price list, so I can\u2019t say if it\u2019s a gem.'),p,no);
+  const row=log.find(x=>x.id===me.id);if(row)row.text='No price yet: '+name;else log.unshift({id:me.id,text:'No price yet: '+name});save();
 }
 
 const tiny=document.createElement('canvas');tiny.width=32;tiny.height=24;const tg=tiny.getContext('2d',{willReadFrequently:true});
@@ -75,7 +103,7 @@ async function loop(){
           const f=await createImageBitmap(v,(W-w)>>1,(H-h)>>1,w,h),{lines,logos}=await ask({frame:f,id:turn,side:full?1088:736},[f]);fails=0;if(!on)break;
           const said=lines.map(l=>l.text).filter(t=>/[A-Za-z]{3}/.test(t));
           $('status').textContent=said.length?'Reading: '+said.slice(0,4).join(' \u00b7 ').slice(0,90):'Scanning\u2026 move closer to a tag or logo.';
-          seen(readBrand(lines.flatMap(l=>l.text.split(/\s+/)),DB)||readLogo(logos,DB));
+          const hit=readBrand(lines.flatMap(l=>l.text.split(/\s+/)),DB)||readLogo(logos,DB);if(hit)seen(hit);else plain(lines);
         }catch(e){if(++fails>2)throw e;worker.terminate();await boot()}
       }
     }
