@@ -41,7 +41,7 @@ function readBrand(words,db){
   return{brand:best.brand,sure:best.sure,rn:best.rn,models,usa:/MADEINUSA|MADEINTHEUSA/.test(all)};
 }
 // A picture logo counts when it is clear and no other logo comes close.
-const LOGO_MIN=.65,LOGO_STRICT={Stussy:.75,'Harley-Davidson':.75,'Tommy Hilfiger':.75}; // set on 2,038 sports photos and 300 clothing photos
+const LOGO_MIN=.7,LOGO_STRICT={Stussy:.8,'Harley-Davidson':.8,'Tommy Hilfiger':.8}; // set on 2,038 sports photos and 300 clothing photos
 function readLogo(logos,db){
   const[a,b]=logos||[];if(!a||a.p<(LOGO_STRICT[a.brand]||LOGO_MIN)||b&&b.p>a.p*.7)return null;
   return db.some(x=>x.brand===a.brand)?{brand:a.brand,sure:false,logo:true,models:[]}:null;

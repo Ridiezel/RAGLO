@@ -9,7 +9,7 @@ async function load(){
   const model=async f=>{const s=await ort.InferenceSession.create(new Uint8Array(await(await file(f)).arrayBuffer()),o);postMessage({loaded:++n});return s};
   keys=['',...(await(await file('keys.txt')).text()).replace(/\r/g,'').replace(/\n$/,'').split('\n'),' '];
   det=await model('det.onnx');rec=await model('rec.onnx');cls=await model('cls.onnx');
-  LOGOS.push(...(await(await file('logos-1.txt')).text()).trim().split('\n'));logo=await model('logo-1.onnx');
+  LOGOS.push(...(await(await file('logos-2.txt')).text()).trim().split('\n'));logo=await model('logo-2.onnx');
 }
 const run=async(s,t)=>{const o=await s.run({[s.inputNames[0]]:t});return o[s.outputNames[0]]};
 function tensor(img,mean,std){ // RGBA to planar BGR
