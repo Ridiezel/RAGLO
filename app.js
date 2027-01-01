@@ -1,0 +1,107 @@
+const SRC={m:'Mustgo',e:'EasyFlip',u:'Underpriced',f:'FlipTip',c:'Closo'};
+const $=id=>document.getElementById(id),v=$('v'),usd=n=>'$'+Math.round(n).toLocaleString('en-US'),el=(t,s,c)=>{const e=document.createElement(t);if(s!=null)e.textContent=s;if(c)e.className=c;return e};
+const range=x=>x.low?' ('+usd(x.low)+' to '+usd(x.high)+')':'';
+const mem={get(k,d){try{return JSON.parse(localStorage.getItem('raglo-'+k))??d}catch{return d}},set(k,x){try{localStorage.setItem('raglo-'+k,JSON.stringify(x))}catch{}}};
+let DB=[],worker,ready,on=false,type='',hits=[],last=null,mute={},sound,lock,turn=0,prev=null,idle=0;
+let log=mem.get('found',[]);
+
+const prices=fetch('prices.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{DB=d.items;$('about').textContent=DB.length+' kinds of tops from '+new Set(DB.map(x=>x.brand)).size+' brands. Newest check: '+d.checked+'.'});
+prices.catch(()=>$('about').textContent='The prices didn\u2019t load. Check your connection and refresh.');
+const offline=navigator.serviceWorker?Promise.race([navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready),new Promise(r=>setTimeout(r,4000))]).catch(()=>{}):Promise.resolve();
+
+function setType(k){type=k;for(const b of $('types').children)b.setAttribute('aria-pressed',b.dataset.k===k)}
+for(const[k,n]of[['','Not sure'],...Object.entries(TYPES)]){const b=el('button',n);b.dataset.k=k;b.onclick=()=>{setType(k);if(last){show(last);note(last)}};$('types').append(b)}setType('');
+for(const k of['cost','want']){$(k).value=mem.get(k,$(k).value);$(k).oninput=()=>{mem.set(k,$(k).value);if(last)show(last)}}
+
+function beep(){navigator.vibrate?.([200,80,200]);if(!sound)return;[880,1320].forEach((f,i)=>{const o=sound.createOscillator(),g=sound.createGain();o.frequency.value=f;g.gain.value=.25;o.connect(g).connect(sound.destination);o.start(sound.currentTime+i*.15);o.stop(sound.currentTime+i*.15+.13)})}
+const price=hit=>value(hit,type,DB,+$('cost').value||0,+$('want').value||0);
+const label=(hit,r)=>hit.brand+(r.use?.length===1?' '+r.use[0].item:'');
+function show(hit){
+  last=hit;const c=$('card');c.replaceChildren();
+  if(hit.decoy){c.className='skip';c.append(el('b',hit.decoy,'big'),el('p','This is a cheaper sister label of Polo Ralph Lauren. I have no prices for it, so don\u2019t use Polo prices.'));return null}
+  const r=price(hit),one=r.use?.length===1?r.use[0]:null,name=label(hit,r);c.className=r.level;
+  c.append(el('b',{gem:'GEM: ',check:'CHECK THIS: ',skip:'Skip: ',unknown:'No price: '}[r.level]+name,'big'));
+  if(r.level==='unknown')c.append(el('p','I know this brand, but not that kind of item. I have: '+r.rows.map(x=>x.item+' ('+usd(x.median)+')').join(', ')+'.'));
+  else if(one){c.append(el('p','Usually sells for about '+usd(one.median)+range(one)+'.'),el('p',r.profit>0?'You\u2019d keep about '+usd(r.profit)+' after a 13.6% selling fee and the thrift price, if the buyer pays shipping.':'You\u2019d lose money at the typical price.'),el('small',(one.sales?one.sales.toLocaleString('en-US')+' sales, ':'')+'checked '+one.checked+', '+SRC[one.source]))}
+  else{c.append(el('p','It depends what it is. Tap the type below to narrow it down:'));const u=el('ul');for(const x of[...r.use].sort((a,b)=>b.median-a.median))u.append(el('li',x.item+': about '+usd(x.median)+range(x)));c.append(u)}
+  if(r.more?.length)c.append(el('p','Worth more if it\u2019s the '+r.more.slice(0,4).map(x=>x.item+' ('+usd(x.median)+')').join(', ')+'.'));
+  if(hit.rn)c.append(el('p','I got this from the maker number on the care tag (RN '+hit.rn+'). The same company can own cheaper labels, so check the brand label too.'));
+  if(hit.usa)c.append(el('p','The tag says Made in USA. It may be older and worth more, so check sold listings.'));
+  if(FAKED.has(hit.brand))c.append(el('p','Often faked. Check the stitching and labels before you pay up.'));
+  const a=el('a','See sold listings on eBay'),p=el('p'),no=el('button','Wrong brand');
+  a.href='https://www.ebay.com/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw='+encodeURIComponent(one?name:hit.brand+' '+(TYPES[type]||'').split(' / ')[0]);a.target='_blank';a.rel='noopener';p.append(a);
+  no.onclick=()=>{mute[hit.brand]=Date.now();log=log.filter(x=>x.id!==hit.id);save();last=null;hits=[];c.className='';$('status').textContent='OK, ignoring '+hit.brand+' for a minute.'};
+  c.append(p,no);return r;
+}
+function save(){log=log.slice(0,100);mem.set('found',log);$('clear').style.display=log.length?'block':'none';$('log').replaceChildren(...(log.length?log.map(x=>el('li',x.text)):[el('li','Nothing yet.','dim')]))}
+function note(hit){if(hit.decoy)return;const r=price(hit),text=({gem:'GEM ',check:'Check ',skip:'Skip ',unknown:''}[r.level])+label(hit,r)+(r.use?' '+usd(r.floor)+(r.top>r.floor?' to '+usd(r.top):''):''),i=log.findIndex(x=>x.id===hit.id);if(i<0)log.unshift({id:hit.id,text});else log[i].text=text;save()}
+save();$('clear').onclick=()=>{log=[];save()};
+
+function seen(hit){
+  if(!hit)return false;const now=Date.now(),key=hit.brand||hit.decoy;
+  if(now-(mute[key]||0)<60000)return false;
+  hits=hits.filter(x=>now-x.t<8000);hits.push({key,t:now});
+  const same=last&&(last.brand||last.decoy)===key&&now-last.t<30000;
+  if(!same&&!hit.sure&&!hit.decoy&&hits.filter(x=>x.key===key).length<2){$('status').textContent='Maybe '+key+'. Hold it steady\u2026';return false}
+  if(same){
+    last.t=now;const add=(hit.models||[]).filter(m=>!last.models.includes(m));
+    if(add.length||hit.usa&&!last.usa){last.models.push(...add);last.usa||=hit.usa;const before=price({...last,models:last.models.filter(m=>!add.includes(m))}).level,r=show(last);note(last);if(r.level==='gem'&&before!=='gem')beep()}
+    return true;
+  }
+  setType('');const next={...hit,id:now,t:now},r=show(next);note(next);if(r&&(r.level==='gem'||r.level==='check'))beep();return true;
+}
+
+const tiny=document.createElement('canvas');tiny.width=32;tiny.height=24;const tg=tiny.getContext('2d',{willReadFrequently:true});
+function moved(){ // skips the heavy reading while the picture stays the same
+  tg.drawImage(v,0,0,32,24);const d=tg.getImageData(0,0,32,24).data;let s=0;
+  if(prev)for(let i=0;i<d.length;i+=4)s+=Math.abs(d[i]-prev[i])+Math.abs(d[i+1]-prev[i+1])+Math.abs(d[i+2]-prev[i+2]);
+  const go=!prev||s/2304>3;if(go)prev=d;return go;
+}
+function ask(msg,move){return new Promise((ok,no)=>{const t=msg.load?0:setTimeout(()=>no(Error('the reader got stuck')),30000);
+  worker.onmessage=({data})=>{if(data.loaded){$('bar').firstChild.style.width=data.loaded/3*100+'%';return}clearTimeout(t);data.error?no(Error(data.error)):ok(data)};
+  worker.onerror=e=>{clearTimeout(t);no(Error(e.message||'the reader couldn\u2019t load'))};worker.postMessage(msg,move||[])})}
+async function boot(){
+  $('bar').style.display='block';$('bar').firstChild.style.width='5%';$('status').textContent='Loading the tag reader. The first time is about 20 MB, so use Wi-Fi\u2026';
+  await offline;worker=new Worker('reader.js');await ask({load:1});$('bar').style.display='none';
+}
+async function loop(){
+  let fails=0;
+  while(on){
+    if(v.readyState>=2&&v.videoWidth&&!document.hidden){
+      idle=moved()?0:idle+1;
+      if(idle<6){
+        const W=v.videoWidth,H=v.videoHeight,full=turn++%3===2,w=Math.round(full?W:W*.76),h=Math.round(full?H:H*.56);
+        try{
+          const f=await createImageBitmap(v,(W-w)>>1,(H-h)>>1,w,h),{lines}=await ask({frame:f,id:turn,side:full?1088:736},[f]);fails=0;if(!on)break;
+          const said=lines.map(l=>l.text).filter(t=>/[A-Za-z]{3}/.test(t));
+          $('status').textContent=said.length?'Reading: '+said.slice(0,4).join(' \u00b7 ').slice(0,90):'Scanning\u2026 move closer to a tag or a logo with words.';
+          seen(readBrand(lines.flatMap(l=>l.text.split(/\s+/)),DB));
+        }catch(e){if(++fails>2)throw e;worker.terminate();await boot()}
+      }
+    }
+    await new Promise(r=>setTimeout(r,idle<6?60:250));
+  }
+}
+async function camera(){
+  v.srcObject?.getTracks().forEach(t=>t.stop());
+  v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}});await v.play();
+  const t=v.srcObject.getVideoTracks()[0],can=t.getCapabilities?.()||{};
+  if(can.focusMode?.includes('continuous'))t.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
+  $('light').style.display=can.torch?'block':'none';$('light').textContent='Light on';
+  try{lock=await navigator.wakeLock?.request('screen')}catch{}
+}
+$('light').onclick=async()=>{const t=v.srcObject?.getVideoTracks()[0],go=$('light').textContent==='Light on';try{await t.applyConstraints({advanced:[{torch:go}]});$('light').textContent=go?'Light off':'Light on'}catch{}};
+function stop(msg){on=false;v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=null;lock?.release?.();lock=null;$('light').style.display='none';$('bar').style.display='none';$('cam').textContent='Start scanning';$('status').textContent=msg}
+$('cam').onclick=async()=>{
+  if(on)return stop('Stopped.');
+  $('cam').disabled=true;
+  try{
+    sound??=new(window.AudioContext||window.webkitAudioContext)();sound.resume();
+    $('status').textContent='Starting camera\u2026';await camera();await prices;
+    try{await(ready??=boot())}catch(e){ready=null;worker?.terminate();throw e}
+    on=true;prev=null;idle=0;$('cam').textContent='Stop scanning';loop().catch(e=>{ready=null;worker.terminate();stop('The reader stopped: '+e.message+'. Tap Start to try again.')});
+  }catch(e){stop(e.name==='NotAllowedError'?'I need the camera. Allow it in your browser settings, then tap Start again.':'Couldn\u2019t start: '+(e.message||'check your connection')+'.')}
+  $('cam').disabled=false;
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!on)return;prev=null;const t=v.srcObject?.getVideoTracks()[0];if(!t||t.readyState==='ended'||v.paused)camera().catch(()=>stop('The camera closed. Tap Start to go again.'));else navigator.wakeLock?.request('screen').then(l=>lock=l).catch(()=>{})});
+$('search').oninput=()=>{const q=clean($('search').value);$('list').replaceChildren(...(q?DB.filter(x=>clean(x.brand+x.item).includes(q)).slice(0,40):[]).map(x=>el('li',x.brand+' '+x.item+': about '+usd(x.median)+range(x))))};

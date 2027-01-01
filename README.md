@@ -1,0 +1,8 @@
+# RAGLO Tops
+Camera page that reads clothing tags on the phone and shows what the piece usually resells for. Live: https://ridiezel.github.io/RAGLO/
+
+- `prices.json`: the price database. `scripts/refresh.mjs` rebuilds it from Mustgo's open data plus `scripts/extras.json`.
+- `matcher.js`: turns words into a brand and a price. `reader.js`: reads words, in the background. `app.js`: the page. `sw.js`: offline use.
+- `models/`: PaddleOCR PP-OCRv4 (Apache 2.0). `vendor/`: ONNX Runtime Web (MIT).
+
+Prices: [Mustgo](https://getmustgo.com/index) and [Closo Research](https://closo.co/tools/closo/research/downloads), CC BY 4.0, trimmed to tops and jackets. A few figures from EasyFlip, Underpriced and FlipTip are linked on the page.

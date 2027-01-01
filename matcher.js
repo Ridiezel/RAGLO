@@ -1,0 +1,54 @@
+// Turns words read by the camera into a brand, an item and a price. No page code in here, so it can be tested alone.
+const STRICT=new Set(['CHAMPION','SUPREME','COLUMBIA','STARTER','BURTON','SCHOTT','MARMOT','MISSONI','EVERLANE','MADEWELL','WOOLRICH','MONCLER','EQUIPMENT','SUNDANCE','TALBOTS','ATHLETA','ORVIS','BONOBOS']);
+const ALIAS={'The North Face':['THENORTHFACE','NORTHFACE'],'Polo Ralph Lauren':['POLOBYRALPHLAUREN','POLORALPHLAUREN','RALPHLAUREN'],'RRL':['RRL','DOUBLERL','RALPHLAURENRRL'],
+"Levi's":['LEVIS','LEVISTRAUSS'],'BAPE':['BAPE','ABATHINGAPE','BATHINGAPE'],'Harley-Davidson':['HARLEYDAVIDSON'],'Fear of God Essentials':['FEAROFGODESSENTIALS','ESSENTIALSFEAROFGOD'],
+'Stussy':['STUSSY'],'Versace':['GIANNIVERSACE','VERSACE'],'Alo Yoga':['ALOYOGA'],'Wilsons Leather':['WILSONSLEATHER','WILSONS'],'White + Warren':['WHITEWARREN'],'Hugo Boss':['HUGOBOSS','BOSSHUGOBOSS'],'Saint Laurent':['SAINTLAURENT','YVESSAINTLAURENT','SAINTLAURENTPARIS'],'Dior':['CHRISTIANDIOR','DIOR'],'Lafayette 148':['LAFAYETTE148'],'Langlitz Leathers':['LANGLITZ','LANGLITZLEATHERS'],'Vanson':['VANSON','VANSONLEATHERS'],'Lauren Ralph Lauren':['LAURENRALPHLAUREN'],'Ann Taylor':['ANNTAYLOR'],'St. John':['STJOHN','STJOHNCOLLECTION'],'Lululemon':['LULULEMON','LULULEMONATHLETICA']};
+// Words that name a style. They only count together with the brand.
+const MODEL={'Alpha jacket':['ALPHA'],'Atom jacket':['ATOM'],'Beta jacket':['BETA'],'Cerium jacket':['CERIUM'],'Proton jacket':['PROTON'],'Super Puff':['SUPERPUFF'],'Cocoon coat':['COCOON'],'TNA hoodie':['TNA'],
+'Beaufort jacket':['BEAUFORT'],'Bedale jacket':['BEDALE'],'quilted jacket':['QUILTED'],'Chilliwack bomber':['CHILLIWACK'],'Expedition parka':['EXPEDITION'],'HyBridge jacket':['HYBRIDGE'],'Detroit jacket':['DETROITJACKET'],'chore coat':['CHORE'],
+'Bugaboo jacket':['BUGABOO'],'PFG shirt':['PFG'],'vintage 3D Emblem tee':['3DEMBLEM'],'Rollneck sweater':['ROLLNECK'],'Maya jacket':['MAYA'],'Tech Fleece':['TECHFLEECE'],'ACG jacket':['ACG'],'Denali fleece':['DENALI'],'McMurdo parka':['MCMURDO'],'Nuptse jacket':['NUPTSE'],'ThermoBall jacket':['THERMOBALL'],
+'Better Sweater':['BETTERSWEATER'],'Down Sweater':['DOWNSWEATER'],'Houdini jacket':['HOUDINI'],'Nano Puff':['NANOPUFF'],'Retro-X fleece':['RETROX'],'Synchilla Snap-T':['SYNCHILLA','SNAPT'],'Torrentshell':['TORRENTSHELL'],'Westerley cardigan':['WESTERLEY'],'rugby shirt':['RUGBY'],'cable-knit sweater':['CABLEKNIT'],'vintage satin jacket':['SATIN'],'box logo hoodie':['BOXLOGO'],'Define jacket':['DEFINE'],'Scuba hoodie':['SCUBA'],'Align tank':['ALIGN'],'Polo Bear sweater':['POLOBEAR'],'Hi Tech, Stadium or Snow Beach piece (1990s)':['HITECH','SNOWBEACH','STADIUM'],'Purple Label shirt or knit':['PURPLELABEL'],'Polo Sport piece (1990s)':['POLOSPORT'],'Big Pony polo shirt':['BIGPONY'],'Active jacket':['ACTIVEJACKET'],'Reverse Weave':['REVERSEWEAVE']};
+const FAKED=new Set(['Moncler','Canada Goose','Supreme','BAPE',"Arc'teryx",'Burberry','Versace','Stussy','Fear of God Essentials','Moose Knuckles','Polo Ralph Lauren','The North Face','Louis Vuitton','Gucci','Dior','Prada','Saint Laurent','Hermes','Chanel','Balenciaga','Loro Piana','Tom Ford']);
+const clean=s=>s.normalize('NFD').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
+const TYPES={jacket:'Jacket / coat / fleece',vest:'Vest',quarterzip:'Quarter-zip',hoodie:'Hoodie / sweatshirt',sweater:'Sweater',shirt:'Dress shirt / button-up',polo:'Polo / rugby',tee:'T-shirt',tank:'Tank top'};
+const MIXED=new Set(['shirt','polo','tee','tank']); // a 'top' price covers these when there is no exact one
+function dist(a,b,max){
+  if(Math.abs(a.length-b.length)>max)return max+1;
+  let p=[...Array(b.length+1).keys()];
+  for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}
+  return p[b.length];
+}
+const runs=t=>{const o=[];for(let i=0;i<t.length;i++)for(let n=1,s='';n<=5&&i+n<=t.length;n++)o.push(s+=t[i+n-1]);return o};
+// Maker numbers printed on US care tags. They name the company, so they still work when the brand label is cut out.
+const RN={51884:'Patagonia',41381:'Polo Ralph Lauren',14806:'Carhartt'};
+function readBrand(words,db){
+  const t=words.map(clean).filter(Boolean),r=runs(t);
+  let best=null;
+  for(const brand of new Set(db.map(x=>x.brand)))for(const a of ALIAS[brand]||[clean(brand)]){
+    const slack=STRICT.has(a)||a.length<7?0:a.length>=12?2:1;
+    for(const s of r){
+      const d=s===a?0:slack?dist(s,a,slack):9;
+      if(d<=slack&&(!best||a.length-d*3>best.score))best={brand,score:a.length-d*3,sure:d===0&&a.length>=8};
+    }
+  }
+  if(!best){const n=words.join(' ').match(/\bRN[\s#:.NoO]*(\d{5,6})\b/i)?.[1];if(RN[n])best={brand:RN[n],sure:false,rn:n}}
+  if(!best)return null;
+  // Cheaper sister labels that share the famous name.
+  const all=t.join('');
+  if(best.brand==='Lauren Ralph Lauren'&&all.includes('POLO')&&!all.includes('LAURENRALPH'))best.brand='Polo Ralph Lauren';
+  if(/RALPH ?LAUREN/.test(all)&&all.includes('CHAPS'))return{decoy:'Chaps Ralph Lauren'};
+  const models=db.filter(x=>x.brand===best.brand&&(MODEL[x.item]||[]).some(k=>r.includes(k))).map(x=>x.item);
+  return{brand:best.brand,sure:best.sure,rn:best.rn,models,usa:/MADEINUSA|MADEINTHEUSA/.test(all)};
+}
+const keep=(m,cost)=>m*(1-.136)-.4-cost; // eBay fee, buyer pays postage
+function value(hit,type,db,cost,want){
+  const rows=db.filter(x=>x.brand===hit.brand),exact=type?rows.filter(x=>x.type===type):rows,inType=exact.length||!MIXED.has(type)?exact:rows.filter(x=>x.type==='top');
+  if(type&&!inType.length)return{level:'unknown',rows,more:[]};
+  const named=inType.filter(x=>hit.models.includes(x.item));
+  const plain=inType.filter(x=>!MODEL[x.item]);
+  const use=named.length?named:plain.length?plain:inType;
+  const floor=Math.min(...use.map(x=>x.median)),top=Math.max(...use.map(x=>x.median));
+  const level=keep(floor,cost)>=want?'gem':keep(top,cost)>=want?'check':'skip';
+  const more=inType.filter(x=>!use.includes(x)&&x.median>top&&keep(x.median,cost)>=want).sort((a,b)=>b.median-a.median);
+  return{level:level==='skip'&&more.length?'check':level,use,more,floor,top,profit:keep(floor,cost)};
+}
