@@ -71,10 +71,11 @@ function readPlain(lines){
   return lines.map(l=>({key:clean(l.text),text:l.text.replace(/[^\p{L}\p{N}&' -]/gu,'').trim(),score:l.score})).filter(l=>l.score>=.88&&/^[A-Z]{5,}$/.test(l.key)&&/[AEIOUY]/.test(l.key)&&!DULL.test(l.key));
 }
 // A picture logo counts when it is clear and no other logo comes close.
-const LOGO_MIN=.7,LOGO_STRICT={Stussy:.8,'Harley-Davidson':.8,'Tommy Hilfiger':.8}; // set on 2,038 sports photos and 300 clothing photos
+const LOGO_MIN=.7,LOGO_STRICT={Stussy:.8,'Harley-Davidson':.8,'Tommy Hilfiger':.8},LUX=new Set(['luxury','designer']); // checked on real photos: 150 of these brands, 599 of other brands, 900 from sports and 300 of plain clothes
 function readLogo(logos,db,wide=[]){
-  const[a,b]=logos||[];if(!a||a.p<(LOGO_STRICT[a.brand]||LOGO_MIN)||b&&b.p>a.p*.7)return null;
-  const w=wide.find(x=>x[0]===a.brand);return w||db.some(x=>x.brand===a.brand)?{brand:a.brand,group:w?.[1],sure:false,logo:true,models:[]}:null;
+  const[a,b]=logos||[];if(!a||b&&b.p>a.p*.7)return null;
+  const w=wide.find(x=>x[0]===a.brand);if(a.p<(LOGO_STRICT[a.brand]||(LUX.has(w?.[1])?.8:LOGO_MIN)))return null; // a false luxury alarm costs money, so those must be surer
+  return w||db.some(x=>x.brand===a.brand)?{brand:a.brand,group:w?.[1],sure:false,logo:true,models:[]}:null;
 }
 const keep=(m,cost)=>m*(1-.136)-.4-cost; // eBay fee, buyer pays postage
 function value(hit,type,db,cost,want){

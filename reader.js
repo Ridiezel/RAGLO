@@ -7,7 +7,7 @@ async function file(name){const r=await fetch(new URL('models/'+name,location.hr
 async function load(part){ // words and logos run in separate workers, so neither waits for the other
   const o={executionProviders:['wasm'],graphOptimizationLevel:'all'};let n=0;
   const model=async f=>{const s=await ort.InferenceSession.create(new Uint8Array(await(await file(f)).arrayBuffer()),o);postMessage({loaded:++n});return s};
-  if(part==='logos'){LOGOS.push(...(await(await file('logos-2.txt')).text()).trim().split('\n'));logo=await model('logo-2.onnx');return}
+  if(part==='logos'){LOGOS.push(...(await(await file('logos-3.txt')).text()).trim().split('\n'));logo=await model('logo-3.onnx');return}
   keys=['',...(await(await file('keys.txt')).text()).replace(/\r/g,'').replace(/\n$/,'').split('\n'),' '];
   det=await model('det.onnx');rec=await model('rec.onnx');cls=await model('cls.onnx');
 }
@@ -56,12 +56,16 @@ function cut(src,r,k,w,flip){ // straightens one line of text to 48 pixels tall
   const g=canvas('line',w,48),s=48/(r.h*k);g.fillStyle='#808080';g.fillRect(0,0,w,48);
   g.translate(r.w*k*s/2,24);g.rotate(-r.a+(flip?Math.PI:0));g.scale(s,s);g.drawImage(src,-r.cx*k,-r.cy*k);return g.getImageData(0,0,w,48);
 }
-async function spot(bmp){ // strongest match for each picture logo
-  const N=448,k=N/Math.max(bmp.width,bmp.height),g=canvas('spot',N,N),n=N*N,a=new Float32Array(n*3);g.fillStyle='#7f7f7f';g.fillRect(0,0,N,N);g.imageSmoothingQuality='high';
-  g.drawImage(bmp,0,0,bmp.width*k,bmp.height*k);const d=g.getImageData(0,0,N,N).data;
-  for(let i=0;i<n;i++)for(let c=0;c<3;c++)a[c*n+i]=d[i*4+c];
-  const o=await run(logo,new ort.Tensor('float32',a,[1,3,N,N])),m=o.data,each=m.length/LOGOS.length;
-  return LOGOS.map((brand,i)=>{let p=0;for(let j=i*each;j<(i+1)*each;j++)if(m[j]>p)p=m[j];return{brand,p}}).filter(x=>x.p>.3).sort((x,y)=>y.p-x.p);
+async function spot(bmp){ // strongest match for each picture logo, in a detailed look and a small one that catches logos filling the picture
+  const best=new Map();
+  for(const N of[448,224]){
+    const k=N/Math.max(bmp.width,bmp.height),g=canvas('spot'+N,N,N),n=N*N,a=new Float32Array(n*3);g.fillStyle='#7f7f7f';g.fillRect(0,0,N,N);g.imageSmoothingQuality='high';
+    g.drawImage(bmp,0,0,bmp.width*k,bmp.height*k);const d=g.getImageData(0,0,N,N).data;
+    for(let i=0;i<n;i++)for(let c=0;c<3;c++)a[c*n+i]=d[i*4+c];
+    const o=await run(logo,new ort.Tensor('float32',a,[1,3,N,N])),m=o.data,each=m.length/LOGOS.length;
+    LOGOS.forEach((brand,i)=>{let p=best.get(brand)||0;for(let j=i*each;j<(i+1)*each;j++)if(m[j]>p)p=m[j];best.set(brand,p)});
+  }
+  return[...best].map(([brand,p])=>({brand,p})).filter(x=>x.p>.3).sort((x,y)=>y.p-x.p);
 }
 async function read(bmp,side){
   const W=bmp.width,H=bmp.height,S=Math.min(1,side/Math.max(W,H)),w=Math.max(32,Math.round(W*S/32)*32),h=Math.max(32,Math.round(H*S/32)*32);
