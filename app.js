@@ -2,10 +2,11 @@ const SRC={m:'Mustgo',e:'EasyFlip',u:'Underpriced',f:'FlipTip',c:'Closo'};
 const $=id=>document.getElementById(id),v=$('v'),usd=n=>'$'+Math.round(n).toLocaleString('en-US'),el=(t,s,c)=>{const e=document.createElement(t);if(s!=null)e.textContent=s;if(c)e.className=c;return e};
 const range=x=>x.low?' ('+usd(x.low)+' to '+usd(x.high)+')':'';
 const mem={get(k,d){try{return JSON.parse(localStorage.getItem('raglo-'+k))??d}catch{return d}},set(k,x){try{localStorage.setItem('raglo-'+k,JSON.stringify(x))}catch{}}};
-let DB=[],worker,ready,on=false,type='',hits=[],last=null,mute={},sound,lock,turn=0,prev=null,idle=0,looks=[],told=null;
+let DB=[],WIDE=[],worker,ready,on=false,type='',hits=[],last=null,mute={},sound,lock,turn=0,prev=null,idle=0,looks=[],told=null;
 let log=mem.get('found',[]);
 
-const prices=fetch('prices.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{DB=d.items;$('about').textContent=DB.length+' kinds of tops from '+new Set(DB.map(x=>x.brand)).size+' brands. Newest check: '+d.checked+'.'});
+const get=f=>fetch(f).then(r=>{if(!r.ok)throw Error();return r.json()});
+const prices=Promise.all([get('prices.json'),get('brands.json')]).then(([d,w])=>{DB=d.items;WIDE=w;$('about').textContent='I know '+new Set([...WIDE.map(x=>x[0]),...DB.map(x=>x.brand)]).size.toLocaleString('en-US')+' brands. I have prices for '+DB.length+' kinds of tops from '+new Set(DB.map(x=>x.brand)).size+' of them. Newest check: '+d.checked+'.'});
 prices.catch(()=>$('about').textContent='The prices didn\u2019t load. Check your connection and refresh.');
 const offline=navigator.serviceWorker?Promise.race([navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready),new Promise(r=>setTimeout(r,4000))]).catch(()=>{}):Promise.resolve();
 
@@ -19,14 +20,18 @@ const label=(hit,r)=>hit.brand+(r.use?.length===1?' '+r.use[0].item:'');
 function show(hit){
   last=hit;const c=$('card');c.replaceChildren();
   const r=price(hit),one=r.use?.length===1?r.use[0]:null,name=label(hit,r);c.className=r.level;
-  c.append(el('b',{gem:'GEM: ',check:'CHECK THIS: ',skip:'Skip: ',unknown:'No price: '}[r.level]+name,'big'));
-  if(r.level==='unknown')c.append(el('p','I know this brand, but not that kind of item. I have: '+r.rows.map(x=>x.item+' ('+usd(x.median)+')').join(', ')+'.'));
+  c.append(el('b',{gem:'GEM: ',check:'CHECK THIS: ',skip:'Skip: ',common:'Common: '}[r.level]+name,'big'));
+  if(hit.group&&(r.bare||HOT.has(hit.group)))c.append(el('p',GROUP[hit.group]+'.'));
+  if(r.bare){
+    c.append(el('p',r.level==='check'?(hit.group==='band'?'Older originals can be worth a lot and new reprints usually aren\u2019t. Look at the neck tag and the print year, then check sold listings.':'I don\u2019t have a price for this one yet. It could be worth a lot, so check sold listings before you pass.'):'Usually not worth much used. I don\u2019t have an exact price.'));
+    if(r.rows.length)c.append(el('p','Prices I do have: '+r.rows.slice(0,5).map(x=>x.item+' ('+usd(x.median)+')').join(', ')+'.'));
+  }
   else if(one){c.append(el('p','Usually sells for about '+usd(one.median)+range(one)+'.'),el('p',r.profit>0?'You\u2019d keep about '+usd(r.profit)+' after a 13.6% selling fee and the thrift price, if the buyer pays shipping.':'You\u2019d lose money at the typical price.'),...(r.rough?[el('p','That is the typical price for everything this brand sells, not just tops, so treat it as a rough guide.')]:[]),el('small',(one.sales?one.sales.toLocaleString('en-US')+' sales, ':'')+'checked '+one.checked+', '+SRC[one.source]))}
   else{c.append(el('p','It depends what it is. Tap the type below to narrow it down:'));const u=el('ul');for(const x of[...r.use].sort((a,b)=>b.median-a.median))u.append(el('li',x.item+': about '+usd(x.median)+range(x)));c.append(u)}
   if(r.more?.length)c.append(el('p','Worth more if it\u2019s the '+r.more.slice(0,4).map(x=>x.item+' ('+usd(x.median)+')').join(', ')+'.'));
   if(hit.logo)c.append(el('p','I recognized the picture logo, not a word. Check the tag to be sure.'));
   if(hit.rn)c.append(el('p','I got this from the maker number on the care tag (RN '+hit.rn+'). The same company can own cheaper labels, so check the brand label too.'));
-  if(hit.usa)c.append(el('p','The tag says Made in USA. It may be older and worth more, so check sold listings.'));
+  if(hit.usa&&r.level!=='common')c.append(el('p','The tag says Made in USA. It may be older and worth more, so check sold listings.'));
   if(FAKED.has(hit.brand))c.append(el('p','Often faked. Check the stitching and labels before you pay up.'));
   const a=el('a','See sold listings on eBay'),p=el('p'),no=el('button','Wrong brand');
   a.href='https://www.ebay.com/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw='+encodeURIComponent(one?name:hit.brand+' '+(TYPES[type]||'').split(' / ')[0]);a.target='_blank';a.rel='noopener';p.append(a);
@@ -34,7 +39,7 @@ function show(hit){
   c.append(p,no);return r;
 }
 function save(){log=log.slice(0,100);mem.set('found',log);$('clear').style.display=log.length?'block':'none';$('log').replaceChildren(...(log.length?log.map(x=>el('li',x.text)):[el('li','Nothing yet.','dim')]))}
-function note(hit){const r=price(hit),text=({gem:'GEM ',check:'Check ',skip:'Skip ',unknown:''}[r.level])+label(hit,r)+(r.use?' '+usd(r.floor)+(usd(r.top)!==usd(r.floor)?' to '+usd(r.top):''):''),i=log.findIndex(x=>x.id===hit.id);if(i<0)log.unshift({id:hit.id,text});else log[i].text=text;save()}
+function note(hit){const r=price(hit),text=({gem:'GEM ',check:'Check ',skip:'Skip ',common:'Common: '}[r.level])+label(hit,r)+(r.use?.length?' '+usd(r.floor)+(usd(r.top)!==usd(r.floor)?' to '+usd(r.top):''):''),i=log.findIndex(x=>x.id===hit.id);if(i<0)log.unshift({id:hit.id,text});else log[i].text=text;save()}
 save();$('clear').onclick=()=>{log=[];save()};
 
 function seen(hit){
@@ -52,31 +57,31 @@ function seen(hit){
   told=null;looks=[];setType('');const next={...hit,id:now,t:now},r=show(next);note(next);if(r&&(r.level==='gem'||r.level==='check'))beep();return true;
 }
 
-// A tag that reads clearly but has no price still gets an answer, so you can tell it apart from a tag that wasn't read.
+// A tag that reads clearly but isn't a brand on either list: most likely something ordinary.
 const alike=(a,b)=>dist(a,b,a.length>7?2:1)<(a.length>7?3:2);
 function title(){ // the look whose words turned up most often in the other looks, so one misread letter doesn't stick
   const n={},wide={};for(const f of looks)for(const g of f.got){n[g.key]=(n[g.key]||0)+1;if(!wide[g.key]||g.text.length>wide[g.key].length)wide[g.key]=g.text}
   const best=looks.reduce((a,f)=>{const s=f.got.reduce((t,g)=>t+(n[g.key]>1?n[g.key]:.1),0);return s>a.s?{s,f}:a},{s:-1}).f;
-  return unpriced(Object.keys(n))||best.lines.filter(l=>wide[clean(l.text)]||/^[A-Za-z]{0,6} ?& ?[A-Za-z]{0,6}$/.test(l.text.trim())).map(l=>wide[clean(l.text)]||l.text.trim()).join(' ').split(/\s+/).slice(0,6).join(' ');
+  return best.lines.filter(l=>wide[clean(l.text)]||/^[A-Za-z]{0,6} ?& ?[A-Za-z]{0,6}$/.test(l.text.trim())).map(l=>wide[clean(l.text)]||l.text.trim()).join(' ').split(/\s+/).slice(0,6).join(' ');
 }
 function plain(lines){
   const now=Date.now(),got=readPlain(lines);if(!got.length)return;
-  if(got.some(g=>dist(g.key,'UNDER',1)<2)){$('status').textContent='Maybe Under Armour. Hold it flat and steady\u2026';return}
+  if(got.length===1&&dist(got[0].key,'UNDER',1)<2){seen({brand:'Under Armour',group:'common',sure:false,models:[]});return}
   looks=looks.filter(f=>now-f.t<5000);
-  const again=looks.some(f=>f.got.some(x=>got.some(g=>alike(x.key,g.key)))),brand=unpriced(got.map(g=>g.key));
+  const again=looks.some(f=>f.got.some(x=>got.some(g=>alike(x.key,g.key))));
   const same=told&&now-told.t<30000&&got.some(g=>told.keys.some(k=>alike(k,g.key)));
   if(!same&&!again)looks=looks.filter(f=>now-f.t<2000);
   looks.push({t:now,lines,got});
-  if(!same&&!again&&!brand||last&&now-last.t<8000||hits.some(x=>now-x.t<4000))return;
+  if(!same&&!again||last&&now-last.t<8000||hits.some(x=>now-x.t<4000))return;
   const name=title();
-  if(same){told.t=now;told.keys.push(...got.map(g=>g.key).filter(k=>!told.keys.includes(k)));if(told.hidden||name===told.name||unpriced(told.keys)===told.name)return}
+  if(same){told.t=now;told.keys.push(...got.map(g=>g.key).filter(k=>!told.keys.includes(k)));if(told.hidden||name===told.name)return}
   else told={id:now,t:now,keys:looks.flatMap(f=>f.got.map(g=>g.key))};
   const me=told;me.name=name;last=null;
-  const c=$('card'),a=el('a','See what it sold for on eBay'),p=el('p'),no=el('button','Hide this');c.className='unknown';
+  const c=$('card'),a=el('a','See what it sold for on eBay'),p=el('p'),no=el('button','Hide this');c.className='common';
   a.href='https://www.ebay.com/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw='+encodeURIComponent(name);a.target='_blank';a.rel='noopener';p.append(a);
   no.onclick=()=>{me.hidden=true;log=log.filter(x=>x.id!==me.id);save();c.replaceChildren();c.className=''};
-  c.replaceChildren(el('b','No price yet: '+name,'big'),el('p','I can read this one, but it isn\u2019t in my price list, so I can\u2019t say if it\u2019s a gem.'),p,no);
-  const row=log.find(x=>x.id===me.id);if(row)row.text='No price yet: '+name;else log.unshift({id:me.id,text:'No price yet: '+name});save();
+  c.replaceChildren(el('b','Probably common: '+name,'big'),el('p','It isn\u2019t one of the '+WIDE.length.toLocaleString('en-US')+' brands I know, so it\u2019s most likely ordinary. If it looks special, check what it sold for.'),p,no);
+  const row=log.find(x=>x.id===me.id);if(row)row.text='Probably common: '+name;else log.unshift({id:me.id,text:'Probably common: '+name});save();
 }
 
 const tiny=document.createElement('canvas');tiny.width=32;tiny.height=24;const tg=tiny.getContext('2d',{willReadFrequently:true});
@@ -103,7 +108,7 @@ async function loop(){
           const f=await createImageBitmap(v,(W-w)>>1,(H-h)>>1,w,h),{lines,logos}=await ask({frame:f,id:turn,side:full?1088:736},[f]);fails=0;if(!on)break;
           const said=lines.map(l=>l.text).filter(t=>/[A-Za-z]{3}/.test(t));
           $('status').textContent=said.length?'Reading: '+said.slice(0,4).join(' \u00b7 ').slice(0,90):'Scanning\u2026 move closer to a tag or logo.';
-          const hit=readBrand(lines.flatMap(l=>l.text.split(/\s+/)),DB)||readLogo(logos,DB);if(hit)seen(hit);else plain(lines);
+          const hit=identify(lines,DB,WIDE)||readLogo(logos,DB,WIDE);if(hit)seen(hit);else plain(lines);
         }catch(e){if(++fails>2)throw e;worker.terminate();await boot()}
       }
     }

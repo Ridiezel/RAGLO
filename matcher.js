@@ -31,8 +31,8 @@ function readBrand(words,db){
       if(d<=slack&&(!best||a.length-d*3>best.score))best={brand,score:a.length-d*3,sure:d===0&&a.length>=8};
     }
   }
-  // Under Armour's big chest print reads a few letters off when the shirt is creased. Needs a second look, like any unsure read.
-  if(!best&&db.some(x=>x.brand==='Under Armour'))for(let i=0;i+1<t.length;i++)if(t[i+1].length>3&&t[i+1].includes('M')&&t[i+1].length<8&&dist(t[i],'UNDER',1)<2&&dist(t[i]+t[i+1],'UNDERARMOUR',3)<4)best={brand:'Under Armour',score:1,sure:false};
+  // Under Armour's big chest print reads a few letters off when the shirt is creased. It's an everyday brand, so one look is enough.
+  if(!best&&db.some(x=>x.brand==='Under Armour'))for(let i=0;i+1<t.length;i++)if(t[i+1].length>3&&t[i+1].includes('M')&&t[i+1].length<8&&dist(t[i],'UNDER',1)<2&&dist(t[i]+t[i+1],'UNDERARMOUR',3)<4)best={brand:'Under Armour',score:9,sure:true};
   if(!best){const n=words.join(' ').match(/\bRN[\s#:.NoO]*(\d{5,6})\b/i)?.[1];if(RN[n])best={brand:RN[n],sure:false,rn:n}}
   if(!best)return null;
   // Cheaper sister labels that share the famous name.
@@ -40,21 +40,41 @@ function readBrand(words,db){
   if(best.brand==='Lauren Ralph Lauren'&&all.includes('POLO')&&!all.includes('LAURENRALPH'))best.brand='Polo Ralph Lauren';
   if(all.includes('RALPHLAUREN')&&all.includes('CHAPS'))best.brand='Chaps';
   const models=db.filter(x=>x.brand===best.brand&&(MODEL[x.item]||[]).some(k=>r.includes(k))).map(x=>x.item);
-  return{brand:best.brand,sure:best.sure,rn:best.rn,models,usa:/MADEINUSA|MADEINTHEUSA/.test(all)};
+  return{brand:best.brand,sure:best.sure,rn:best.rn,score:best.score,models,usa:/MADEINUSA|MADEINTHEUSA/.test(all)};
 }
-// Brands people scan that have no free, sourced price yet. Naming them beats showing nothing.
-const UNPRICED={'FootJoy':['FOOTJOY','DRYJOYS'],'Salt Life':['SALTLIFE']};
+// The wider brand list (brands.json): [name, group, [spellings], alone]. 'alone' names are also everyday words, so they must fill a whole line; spellings with + don't have to.
+const GROUP={luxury:'Luxury brand',designer:'Designer brand',gem:'Sought-after vintage or specialist brand',streetwear:'Streetwear brand',band:'Band or pop-culture piece',mid:'Mid-range brand',common:'Everyday brand'};
+const HOT=new Set(['luxury','designer','gem','streetwear','band']);
+function readWide(lines,wide){
+  const all=lines.flatMap(l=>l.text.split(/\s+/)).map(clean).filter(Boolean),r=new Set(runs(all)),single=new Set(all),whole=new Set(lines.filter(l=>l.score===undefined||l.score>=.8).map(l=>clean(l.text)));
+  let best=null;
+  for(const[name,group,spell,alone]of wide)for(let a of spell){
+    const free=!alone||a[0]==='+';if(a[0]==='+')a=a.slice(1);
+    let d=9;
+    if(!free)d=whole.has(a)?0:9;
+    else if(a.length<6)d=single.has(a)||whole.has(a)?0:9;
+    else if(r.has(a))d=0;
+    else if(a.length>8){const k=a.length>12?2:1;for(const s of r)if(Math.abs(s.length-a.length)<=k&&(s[0]===a[0]||s.at(-1)===a.at(-1))){const e=dist(s,a,k);if(e<d)d=e}if(d>k)d=9}
+    if(d<9&&(!best||a.length-d*3>best.score))best={brand:name,group,score:a.length-d*3,sure:d===0&&free&&a.length>7,models:[]};
+  }
+  return best;
+}
+// One answer from both lists. The longer name wins, so Versace Jeans Couture doesn't pass as Versace.
+function identify(lines,db,wide){
+  const a=readBrand(lines.flatMap(l=>l.text.split(/\s+/)),db),b=readWide(lines,wide),group=n=>wide.find(x=>x[0]===n)?.[1];
+  if(b&&(!a||b.brand!==a.brand&&b.score>a.score)&&!(a&&(a.models.length||a.rn)))return b;
+  return a?{...a,group:group(a.brand)}:null;
+}
 const DULL=/MADEIN|HECHO|FABRIQU|CHIN[AE]$|^CHN|^(VIETNAM|BANGLADESH|INDIA|INDONESIA|CAMBODIA|PAKISTAN|MEXICO|HONDURAS|TURKEY|THAILAND|GUATEMALA|ELSALVADOR|NICARAGUA|JORDANIE|SRILANKA|USA)$|COTTON|COTON|ALGODON|POLYEST|SPANDEX|ELASTAN|NYLON|RAYON|VISCOSE|WOOL$|MACHINE|WASH|TUMBLE|BLEACH|^IRON|DRYCLEAN|DRYLOW|REVERSE|EXCLUSIVE|^ESTD?|^(X*SMALL|X*LARGE|MEDIUM|SIZE|TALLA|TAILLE|REGULAR|CLASSICFIT|SLIMFIT)$|^RN\d|^CA\d/;
 // The clear words on a tag when no priced brand was found, as [{key,text}].
 function readPlain(lines){
   return lines.map(l=>({key:clean(l.text),text:l.text.replace(/[^\p{L}\p{N}&' -]/gu,'').trim(),score:l.score})).filter(l=>l.score>=.88&&/^[A-Z]{5,}$/.test(l.key)&&/[AEIOUY]/.test(l.key)&&!DULL.test(l.key));
 }
-const unpriced=keys=>Object.keys(UNPRICED).find(b=>UNPRICED[b].some(a=>keys.some(k=>k.includes(a))));
 // A picture logo counts when it is clear and no other logo comes close.
 const LOGO_MIN=.7,LOGO_STRICT={Stussy:.8,'Harley-Davidson':.8,'Tommy Hilfiger':.8}; // set on 2,038 sports photos and 300 clothing photos
-function readLogo(logos,db){
+function readLogo(logos,db,wide=[]){
   const[a,b]=logos||[];if(!a||a.p<(LOGO_STRICT[a.brand]||LOGO_MIN)||b&&b.p>a.p*.7)return null;
-  return db.some(x=>x.brand===a.brand)?{brand:a.brand,sure:false,logo:true,models:[]}:null;
+  const w=wide.find(x=>x[0]===a.brand);return w||db.some(x=>x.brand===a.brand)?{brand:a.brand,group:w?.[1],sure:false,logo:true,models:[]}:null;
 }
 const keep=(m,cost)=>m*(1-.136)-.4-cost; // eBay fee, buyer pays postage
 function value(hit,type,db,cost,want){
@@ -62,13 +82,14 @@ function value(hit,type,db,cost,want){
   let inType=type?own.filter(x=>x.type===type):rows;
   if(!inType.length&&MIXED.has(type))inType=own.filter(x=>x.type==='top');
   if(!inType.length)inType=all.filter(x=>x.type==='any');
-  if(!inType.length)return{level:'unknown',rows,more:[]};
+  if(!inType.length)return{level:HOT.has(hit.group)?'check':'common',bare:true,rows,more:[]};
   const rough=inType.every(x=>x.type==='any'); // one price for everything the brand sells, so never a sure gem
   const named=inType.filter(x=>hit.models.includes(x.item));
   const plain=inType.filter(x=>!MODEL[x.item]);
   const use=named.length?named:plain.length?plain:inType;
   const floor=Math.min(...use.map(x=>x.median)),top=Math.max(...use.map(x=>x.median));
-  const level=keep(floor,cost)>=want?rough?'check':'gem':keep(top,cost)>=want?'check':'skip';
+  const poor=top<30||!HOT.has(hit.group)?'common':'skip';
+  const level=keep(floor,cost)>=want?rough?'check':'gem':keep(top,cost)>=want?'check':poor;
   const more=inType.filter(x=>!use.includes(x)&&x.median>top&&keep(x.median,cost)>=want).sort((a,b)=>b.median-a.median);
-  return{level:level==='skip'&&more.length?'check':level,use,more,floor,top,rough,profit:keep(floor,cost)};
+  return{level:level===poor&&more.length?'check':level,use,more,floor,top,rough,profit:keep(floor,cost)};
 }
