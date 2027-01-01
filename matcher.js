@@ -55,7 +55,7 @@ function readWide(lines,wide){
     else if(a.length<6)d=single.has(a)||whole.has(a)?0:9;
     else if(r.has(a))d=0;
     else if(a.length>8){const k=a.length>12?2:1;for(const s of r)if(Math.abs(s.length-a.length)<=k&&(s[0]===a[0]||s.at(-1)===a.at(-1))){const e=dist(s,a,k);if(e<d)d=e}if(d>k)d=9}
-    if(d<9&&(!best||a.length-d*3>best.score))best={brand:name,group,score:a.length-d*3,sure:d===0&&free&&a.length>7,models:[]};
+    if(d<9&&(!best||a.length-d*3>best.score))best={brand:name,group,score:a.length-d*3,sure:d===0&&free&&a.length>(HOT.has(group)?7:6),models:[]};
   }
   return best;
 }
@@ -89,7 +89,8 @@ function value(hit,type,db,cost,want){
   const use=named.length?named:plain.length?plain:inType;
   const floor=Math.min(...use.map(x=>x.median)),top=Math.max(...use.map(x=>x.median));
   const poor=top<30||!HOT.has(hit.group)?'common':'skip';
-  const level=keep(floor,cost)>=want?rough?'check':'gem':keep(top,cost)>=want?'check':poor;
+  const mixed=use.some(x=>x.mixed); // sales that may include unworn pieces, so the used price could be lower: never a sure gem
+  const level=keep(floor,cost)>=want?rough||mixed?'check':'gem':keep(top,cost)>=want?'check':poor;
   const more=inType.filter(x=>!use.includes(x)&&x.median>top&&keep(x.median,cost)>=want).sort((a,b)=>b.median-a.median);
-  return{level:level===poor&&more.length?'check':level,use,more,floor,top,rough,profit:keep(floor,cost)};
+  return{level:level===poor&&more.length?'check':level,use,more,floor,top,rough,mixed,profit:keep(floor,cost)};
 }

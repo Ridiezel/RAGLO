@@ -6,7 +6,7 @@ let DB=[],WIDE=[],worker,ready,on=false,type='',hits=[],last=null,mute={},sound,
 let log=mem.get('found',[]);
 
 const get=f=>fetch(f).then(r=>{if(!r.ok)throw Error();return r.json()});
-const prices=Promise.all([get('prices.json'),get('brands.json')]).then(([d,w])=>{DB=d.items;WIDE=w;$('about').textContent='I know '+new Set([...WIDE.map(x=>x[0]),...DB.map(x=>x.brand)]).size.toLocaleString('en-US')+' brands. I have prices for '+DB.length+' kinds of tops from '+new Set(DB.map(x=>x.brand)).size+' of them. Newest check: '+d.checked+'.'});
+const prices=Promise.all([get('prices.json'),get('brands.json')]).then(([d,w])=>{DB=d.items;WIDE=w;$('about').textContent='I know '+new Set([...WIDE.map(x=>x[0]),...DB.map(x=>x.brand)]).size.toLocaleString('en-US')+' brands. I have resale prices for '+DB.length+' kinds of tops from '+new Set(DB.map(x=>x.brand)).size+' of them. Newest check: '+d.checked+'.'});
 prices.catch(()=>$('about').textContent='The prices didn\u2019t load. Check your connection and refresh.');
 const offline=navigator.serviceWorker?Promise.race([navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready),new Promise(r=>setTimeout(r,4000))]).catch(()=>{}):Promise.resolve();
 
@@ -26,15 +26,15 @@ function show(hit){
     c.append(el('p',r.level==='check'?(hit.group==='band'?'Older originals can be worth a lot and new reprints usually aren\u2019t. Look at the neck tag and the print year, then check sold listings.':'I don\u2019t have a price for this one yet. It could be worth a lot, so check sold listings before you pass.'):'Usually not worth much used. I don\u2019t have an exact price.'));
     if(r.rows.length)c.append(el('p','Prices I do have: '+r.rows.slice(0,5).map(x=>x.item+' ('+usd(x.median)+')').join(', ')+'.'));
   }
-  else if(one){c.append(el('p','Usually sells for about '+usd(one.median)+range(one)+'.'),el('p',r.profit>0?'You\u2019d keep about '+usd(r.profit)+' after a 13.6% selling fee and the thrift price, if the buyer pays shipping.':'You\u2019d lose money at the typical price.'),...(r.rough?[el('p','That is the typical price for everything this brand sells, not just tops, so treat it as a rough guide.')]:[]),el('small',(one.sales?one.sales.toLocaleString('en-US')+' sales, ':'')+'checked '+one.checked+', '+SRC[one.source]))}
+  else if(one){c.append(el('p',(one.mixed?'Resells for about ':'Used ones sell for about ')+usd(one.median)+range(one)+'.'),el('p',r.profit>0?'You\u2019d keep about '+usd(r.profit)+' after a 13.6% selling fee and the thrift price, if the buyer pays shipping.':'You\u2019d lose money at the typical price.'),...(r.mixed?[el('p','Those sales may include unworn pieces, so a used one could go for less. Check the used sales below.')]:[]),...(r.rough?[el('p','That is the typical price for everything this brand sells, not just tops, so treat it as a rough guide.')]:[]),el('small',(one.sales?one.sales.toLocaleString('en-US')+' sales, ':'')+'checked '+one.checked+', '+SRC[one.source]))}
   else{c.append(el('p','It depends what it is. Tap the type below to narrow it down:'));const u=el('ul');for(const x of[...r.use].sort((a,b)=>b.median-a.median))u.append(el('li',x.item+': about '+usd(x.median)+range(x)));c.append(u)}
   if(r.more?.length)c.append(el('p','Worth more if it\u2019s the '+r.more.slice(0,4).map(x=>x.item+' ('+usd(x.median)+')').join(', ')+'.'));
   if(hit.logo)c.append(el('p','I recognized the picture logo, not a word. Check the tag to be sure.'));
   if(hit.rn)c.append(el('p','I got this from the maker number on the care tag (RN '+hit.rn+'). The same company can own cheaper labels, so check the brand label too.'));
   if(hit.usa&&r.level!=='common')c.append(el('p','The tag says Made in USA. It may be older and worth more, so check sold listings.'));
   if(FAKED.has(hit.brand))c.append(el('p','Often faked. Check the stitching and labels before you pay up.'));
-  const a=el('a','See sold listings on eBay'),p=el('p'),no=el('button','Wrong brand');
-  a.href='https://www.ebay.com/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw='+encodeURIComponent(one?name:hit.brand+' '+(TYPES[type]||'').split(' / ')[0]);a.target='_blank';a.rel='noopener';p.append(a);
+  const a=el('a','See used ones that sold on eBay'),p=el('p'),no=el('button','Wrong brand');
+  a.href='https://www.ebay.com/sch/i.html?LH_Sold=1&LH_Complete=1&LH_ItemCondition=3000&_nkw='+encodeURIComponent(one?name:hit.brand+' '+(TYPES[type]||'').split(' / ')[0]);a.target='_blank';a.rel='noopener';p.append(a);
   no.onclick=()=>{mute[hit.brand]=Date.now();log=log.filter(x=>x.id!==hit.id);save();last=null;hits=[];c.className='';$('status').textContent='OK, ignoring '+hit.brand+' for a minute.'};
   c.append(p,no);return r;
 }
@@ -77,8 +77,8 @@ function plain(lines){
   if(same){told.t=now;told.keys.push(...got.map(g=>g.key).filter(k=>!told.keys.includes(k)));if(told.hidden||name===told.name)return}
   else told={id:now,t:now,keys:looks.flatMap(f=>f.got.map(g=>g.key))};
   const me=told;me.name=name;last=null;
-  const c=$('card'),a=el('a','See what it sold for on eBay'),p=el('p'),no=el('button','Hide this');c.className='common';
-  a.href='https://www.ebay.com/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw='+encodeURIComponent(name);a.target='_blank';a.rel='noopener';p.append(a);
+  const c=$('card'),a=el('a','See used ones that sold on eBay'),p=el('p'),no=el('button','Hide this');c.className='common';
+  a.href='https://www.ebay.com/sch/i.html?LH_Sold=1&LH_Complete=1&LH_ItemCondition=3000&_nkw='+encodeURIComponent(name);a.target='_blank';a.rel='noopener';p.append(a);
   no.onclick=()=>{me.hidden=true;log=log.filter(x=>x.id!==me.id);save();c.replaceChildren();c.className=''};
   c.replaceChildren(el('b','Probably common: '+name,'big'),el('p','It isn\u2019t one of the '+WIDE.length.toLocaleString('en-US')+' brands I know, so it\u2019s most likely ordinary. If it looks special, check what it sold for.'),p,no);
   const row=log.find(x=>x.id===me.id);if(row)row.text='Probably common: '+name;else log.unshift({id:me.id,text:'Probably common: '+name});save();

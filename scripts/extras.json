@@ -338,7 +338,8 @@
 "high": 25,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "TravisMathew",
@@ -349,28 +350,29 @@
 "high": 25,
 "sales": null,
 "checked": "2026-12-21",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Vuori",
 "item": "shirt",
 "type": "top",
-"median": 26,
-"low": 20,
-"high": 35,
+"median": 30,
+"low": null,
+"high": null,
 "sales": null,
-"checked": "2026-12-15",
+"checked": "2026-12-23",
 "source": "c"
 },
 {
 "brand": "Lululemon",
 "item": "top",
 "type": "top",
-"median": 21,
-"low": 15,
-"high": 31,
+"median": 20,
+"low": null,
+"high": null,
 "sales": null,
-"checked": "2026-12-30",
+"checked": "2026-11-22",
 "source": "c"
 },
 {
@@ -382,7 +384,8 @@
 "high": 30,
 "sales": null,
 "checked": "2026-11-20",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Burberry",
@@ -393,7 +396,8 @@
 "high": 80,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Bonobos",
@@ -404,7 +408,8 @@
 "high": 25,
 "sales": null,
 "checked": "2026-12-14",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Johnnie-O",
@@ -415,7 +420,8 @@
 "high": 29,
 "sales": null,
 "checked": "2026-12-21",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Buck Mason",
@@ -426,7 +432,8 @@
 "high": 40,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Howler Brothers",
@@ -437,7 +444,8 @@
 "high": 40,
 "sales": null,
 "checked": "2026-12-29",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Dixxon",
@@ -448,7 +456,8 @@
 "high": 45,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "KUIU",
@@ -459,7 +468,8 @@
 "high": 45,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Onward Reserve",
@@ -470,7 +480,8 @@
 "high": 31,
 "sales": null,
 "checked": "2026-09-20",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Scully",
@@ -481,7 +492,8 @@
 "high": 50,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Smartwool",
@@ -492,7 +504,8 @@
 "high": 39,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Ariat",
@@ -503,7 +516,8 @@
 "high": 27,
 "sales": null,
 "checked": "2026-12-29",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Athleta",
@@ -514,17 +528,18 @@
 "high": 23,
 "sales": null,
 "checked": "2026-12-15",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Alo Yoga",
 "item": "top or tank",
 "type": "top",
-"median": 33,
-"low": 20,
-"high": 50,
+"median": 37,
+"low": null,
+"high": null,
 "sales": null,
-"checked": "2026-12-26",
+"checked": "2026-12-27",
 "source": "c"
 },
 {
@@ -536,7 +551,8 @@
 "high": 34,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Tory Burch",
@@ -547,7 +563,8 @@
 "high": 45,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Equipment",
@@ -558,7 +575,8 @@
 "high": 40,
 "sales": null,
 "checked": "2026-12-12",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Theory",
@@ -569,7 +587,8 @@
 "high": 35,
 "sales": null,
 "checked": "2026-12-11",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "St. John",
@@ -580,7 +599,8 @@
 "high": 130,
 "sales": null,
 "checked": "2026-12-30",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "St. John",
@@ -591,7 +611,8 @@
 "high": 70,
 "sales": null,
 "checked": "2026-12-26",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Lafayette 148",
@@ -602,7 +623,8 @@
 "high": 44,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Arc'teryx",
@@ -613,7 +635,8 @@
 "high": 48,
 "sales": null,
 "checked": "2026-12-12",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "BYLT",
@@ -624,7 +647,8 @@
 "high": 25,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Psycho Bunny",
@@ -635,7 +659,8 @@
 "high": 30,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "L.L.Bean",
@@ -646,7 +671,8 @@
 "high": 25,
 "sales": null,
 "checked": "2026-12-26",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Orvis",
@@ -657,17 +683,18 @@
 "high": 24,
 "sales": null,
 "checked": "2026-12-03",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Carhartt",
 "item": "shirt",
 "type": "top",
-"median": 16,
-"low": 10,
-"high": 24,
+"median": 17,
+"low": null,
+"high": null,
 "sales": null,
-"checked": "2026-12-30",
+"checked": "2026-12-29",
 "source": "c"
 },
 {
@@ -679,7 +706,8 @@
 "high": 28,
 "sales": null,
 "checked": "2026-12-23",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Under Armour",
@@ -690,7 +718,8 @@
 "high": 20,
 "sales": null,
 "checked": "2026-11-15",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "The North Face",
@@ -701,7 +730,8 @@
 "high": 22,
 "sales": null,
 "checked": "2026-12-22",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "AllSaints",
@@ -712,7 +742,8 @@
 "high": 35,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Kuhl",
@@ -723,7 +754,8 @@
 "high": 29,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Anthropologie",
@@ -789,7 +821,8 @@
 "high": null,
 "sales": null,
 "checked": "2026-12-29",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Talbots",
@@ -807,10 +840,10 @@
 "item": "jacket",
 "type": "jacket",
 "median": 25,
-"low": 17,
-"high": 37,
+"low": null,
+"high": null,
 "sales": null,
-"checked": "2026-12-30",
+"checked": "2026-12-25",
 "source": "c"
 },
 {
@@ -822,17 +855,18 @@
 "high": 30,
 "sales": null,
 "checked": "2026-12-30",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Free People",
 "item": "jacket",
 "type": "jacket",
-"median": 50,
-"low": 28,
-"high": 100,
+"median": 45,
+"low": null,
+"high": null,
 "sales": null,
-"checked": "2026-12-30",
+"checked": "2026-12-23",
 "source": "c"
 },
 {
@@ -844,17 +878,18 @@
 "high": 45,
 "sales": null,
 "checked": "2026-12-30",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Zara",
 "item": "jacket",
 "type": "jacket",
-"median": 32,
-"low": 20,
-"high": 60,
+"median": 30,
+"low": null,
+"high": null,
 "sales": null,
-"checked": "2026-12-30",
+"checked": "2026-12-31",
 "source": "c"
 },
 {
@@ -866,7 +901,8 @@
 "high": 70,
 "sales": null,
 "checked": "2026-12-30",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Lauren Ralph Lauren",
@@ -877,7 +913,8 @@
 "high": null,
 "sales": null,
 "checked": "2026-12-29",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Soft Surroundings",
@@ -888,7 +925,8 @@
 "high": null,
 "sales": null,
 "checked": "2026-12-29",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Gildan",
@@ -910,7 +948,8 @@
 "high": null,
 "sales": null,
 "checked": "2026-12-29",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Sundance",
@@ -921,7 +960,8 @@
 "high": null,
 "sales": null,
 "checked": "2026-12-29",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Pilcro",
@@ -932,7 +972,8 @@
 "high": null,
 "sales": null,
 "checked": "2026-12-29",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "CAbi",
@@ -943,7 +984,8 @@
 "high": null,
 "sales": null,
 "checked": "2026-12-29",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Boden",
@@ -954,7 +996,8 @@
 "high": null,
 "sales": null,
 "checked": "2026-12-29",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Ann Taylor",
@@ -965,7 +1008,8 @@
 "high": null,
 "sales": null,
 "checked": "2026-12-29",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "UNTUCKit",
@@ -976,7 +1020,8 @@
 "high": null,
 "sales": null,
 "checked": "2026-12-29",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Frank & Eileen",
@@ -987,7 +1032,8 @@
 "high": null,
 "sales": null,
 "checked": "2026-12-29",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Reformation",
@@ -998,7 +1044,8 @@
 "high": null,
 "sales": null,
 "checked": "2026-12-29",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Figs",
@@ -1009,7 +1056,8 @@
 "high": null,
 "sales": null,
 "checked": "2026-12-29",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Lululemon",
@@ -1020,7 +1068,8 @@
 "high": 74,
 "sales": null,
 "checked": "2026-12-30",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Patagonia",
@@ -1031,7 +1080,8 @@
 "high": null,
 "sales": null,
 "checked": "2026-12-30",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Peter Millar",
@@ -1053,7 +1103,8 @@
 "high": null,
 "sales": null,
 "checked": "2026-12-30",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Johnny Was",
@@ -1064,7 +1115,8 @@
 "high": null,
 "sales": null,
 "checked": "2026-12-30",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Lauren Ralph Lauren",
@@ -1075,7 +1127,8 @@
 "high": 57,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Brooks Brothers",
@@ -1086,7 +1139,8 @@
 "high": 80,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Jos. A. Bank",
@@ -1097,7 +1151,8 @@
 "high": 57,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Polo Ralph Lauren",
@@ -1108,7 +1163,8 @@
 "high": 65,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "J.Crew",
@@ -1119,7 +1175,8 @@
 "high": 90,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Banana Republic",
@@ -1130,7 +1187,8 @@
 "high": 55,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Hugo Boss",
@@ -1141,7 +1199,8 @@
 "high": 97,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Stafford",
@@ -1152,7 +1211,8 @@
 "high": 48,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Canali",
@@ -1163,7 +1223,8 @@
 "high": 140,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Tommy Hilfiger",
@@ -1174,7 +1235,8 @@
 "high": 55,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Joseph Abboud",
@@ -1185,7 +1247,8 @@
 "high": 57,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Ermenegildo Zegna",
@@ -1196,7 +1259,8 @@
 "high": 120,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Chaps",
@@ -1207,7 +1271,8 @@
 "high": 40,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Calvin Klein",
@@ -1218,7 +1283,8 @@
 "high": 65,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Hart Schaffner Marx",
@@ -1229,7 +1295,8 @@
 "high": 65,
 "sales": null,
 "checked": "2026-12-31",
-"source": "c"
+"source": "c",
+"mixed": true
 },
 {
 "brand": "Chrome Hearts",
@@ -1384,314 +1451,6 @@
 "sales": 47,
 "checked": "2026-10-03",
 "source": "u"
-},
-{
-"brand": "Off-White",
-"item": "any item",
-"type": "any",
-"median": 220,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Balmain",
-"item": "any item",
-"type": "any",
-"median": 134,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Stella McCartney",
-"item": "any item",
-"type": "any",
-"median": 134,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Marni",
-"item": "any item",
-"type": "any",
-"median": 116,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Jil Sander",
-"item": "any item",
-"type": "any",
-"median": 115,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Dolce & Gabbana",
-"item": "any item",
-"type": "any",
-"median": 100,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Aidan Mattox",
-"item": "any item",
-"type": "any",
-"median": 68,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Paul Smith",
-"item": "any item",
-"type": "any",
-"median": 64,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Carolina Herrera",
-"item": "any item",
-"type": "any",
-"median": 85,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Victoria's Secret",
-"item": "any item",
-"type": "any",
-"median": 29,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Lane Bryant",
-"item": "any item",
-"type": "any",
-"median": 15,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Mossy Oak",
-"item": "any item",
-"type": "any",
-"median": 15,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Aeropostale",
-"item": "any item",
-"type": "any",
-"median": 13,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Forever 21",
-"item": "any item",
-"type": "any",
-"median": 12,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Billabong",
-"item": "any item",
-"type": "any",
-"median": 17,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Abercrombie & Fitch",
-"item": "any item",
-"type": "any",
-"median": 20,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "American Eagle",
-"item": "any item",
-"type": "any",
-"median": 15,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Gap",
-"item": "any item",
-"type": "any",
-"median": 15,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Hollister",
-"item": "any item",
-"type": "any",
-"median": 15,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Puma",
-"item": "any item",
-"type": "any",
-"median": 20,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Oakley",
-"item": "any item",
-"type": "any",
-"median": 27,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Prana",
-"item": "any item",
-"type": "any",
-"median": 20,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Express",
-"item": "any item",
-"type": "any",
-"median": 15,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Guess",
-"item": "any item",
-"type": "any",
-"median": 20,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Nautica",
-"item": "any item",
-"type": "any",
-"median": 15,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Reebok",
-"item": "any item",
-"type": "any",
-"median": 20,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Fila",
-"item": "any item",
-"type": "any",
-"median": 18,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Quiksilver",
-"item": "any item",
-"type": "any",
-"median": 16,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
 },
 {
 "brand": "Polo Ralph Lauren",
@@ -1925,50 +1684,6 @@
 "source": "u"
 },
 {
-"brand": "Jordan",
-"item": "any item",
-"type": "any",
-"median": 25,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "New Balance",
-"item": "any item",
-"type": "any",
-"median": 34,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Dickies",
-"item": "any item",
-"type": "any",
-"median": 17,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Old Navy",
-"item": "any item",
-"type": "any",
-"median": 12,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
 "brand": "Canada Goose",
 "item": "Langford or Wyndham parka",
 "type": "jacket",
@@ -2057,292 +1772,6 @@
 "source": "u"
 },
 {
-"brand": "J.Jill",
-"item": "any item",
-"type": "any",
-"median": 18,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Lands' End",
-"item": "any item",
-"type": "any",
-"median": 18,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Volcom",
-"item": "any item",
-"type": "any",
-"median": 15,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Hurley",
-"item": "any item",
-"type": "any",
-"median": 15,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Kappa",
-"item": "any item",
-"type": "any",
-"median": 24,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Michael Kors",
-"item": "any item",
-"type": "any",
-"median": 25,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Kate Spade",
-"item": "any item",
-"type": "any",
-"median": 30,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Diesel",
-"item": "any item",
-"type": "any",
-"median": 40,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Izod",
-"item": "any item",
-"type": "any",
-"median": 14,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Ted Baker",
-"item": "any item",
-"type": "any",
-"median": 30,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "White House Black Market",
-"item": "any item",
-"type": "any",
-"median": 19,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Perry Ellis",
-"item": "any item",
-"type": "any",
-"median": 18,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "NFL",
-"item": "any item",
-"type": "any",
-"median": 15,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "NBA",
-"item": "any item",
-"type": "any",
-"median": 15,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Fabletics",
-"item": "any item",
-"type": "any",
-"median": 15,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Lucky Brand",
-"item": "any item",
-"type": "any",
-"median": 18,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "MLB",
-"item": "any item",
-"type": "any",
-"median": 16,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "BCBGMAXAZRIA",
-"item": "any item",
-"type": "any",
-"median": 24,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Vince Camuto",
-"item": "any item",
-"type": "any",
-"median": 23,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "DKNY",
-"item": "any item",
-"type": "any",
-"median": 20,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Armani Exchange",
-"item": "any item",
-"type": "any",
-"median": 24,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Vans",
-"item": "any item",
-"type": "any",
-"median": 21,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Urban Outfitters",
-"item": "any item",
-"type": "any",
-"median": 17,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "H&M",
-"item": "any item",
-"type": "any",
-"median": 13,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Van Heusen",
-"item": "any item",
-"type": "any",
-"median": 12,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
-"brand": "Elie Tahari",
-"item": "any item",
-"type": "any",
-"median": 25,
-"low": null,
-"high": null,
-"sales": null,
-"checked": "2026-12-30",
-"source": "c"
-},
-{
 "brand": "The North Face",
 "item": "Supreme x The North Face jacket",
 "type": "jacket",
@@ -2406,7 +1835,8 @@
 "high": 150,
 "sales": 25,
 "checked": "2026-11-08",
-"source": "u"
+"source": "u",
+"mixed": true
 },
 {
 "brand": "True Religion",
