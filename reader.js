@@ -67,6 +67,12 @@ async function spot(bmp){ // strongest match for each picture logo, in a detaile
   }
   return[...best].map(([brand,p])=>({brand,p})).filter(x=>x.p>.3).sort((x,y)=>y.p-x.p);
 }
+async function line(src,r,k,len,flip){ // the words in one box, and how clear they are
+  const t=await run(rec,tensor(cut(src,r,k,Math.max(len,160),flip),[.5,.5,.5],[.5,.5,.5])),[,T,C]=t.dims,d=t.data;
+  let text='',p=0,n=0,prev=0;
+  for(let i=0;i<T;i++){let b=0;for(let c=1;c<C;c++)if(d[i*C+c]>d[i*C+b])b=c;if(b&&b!==prev){text+=keys[b]??'';p+=d[i*C+b];n++}prev=b}
+  return{text,score:n?p/n:0};
+}
 async function read(bmp,side){
   const W=bmp.width,H=bmp.height,S=Math.min(1,side/Math.max(W,H)),w=Math.max(32,Math.round(W*S/32)*32),h=Math.max(32,Math.round(H*S/32)*32);
   const k=W/w,photo=canvas('photo',W,Math.round(h*k)),src=photo.canvas;photo.drawImage(bmp,0,0,src.width,src.height);
@@ -76,10 +82,9 @@ async function read(bmp,side){
   for(const r of found){
     const len=Math.min(960,Math.max(48,Math.ceil(r.w/r.h*48)));
     const turned=await run(cls,tensor(cut(src,r,k,192,false),[.5,.5,.5],[.5,.5,.5])),flip=turned.data[1]>.9;
-    const t=await run(rec,tensor(cut(src,r,k,Math.max(len,160),flip),[.5,.5,.5],[.5,.5,.5])),[,T,C]=t.dims,d=t.data;
-    let s='',p=0,n=0,prev=0;
-    for(let i=0;i<T;i++){let b=0;for(let c=1;c<C;c++)if(d[i*C+c]>d[i*C+b])b=c;if(b&&b!==prev){s+=keys[b]??'';p+=d[i*C+b];n++}prev=b}
-    if(n&&p/n>.5)lines.push({text:s,score:p/n,x:r.cx,y:r.cy,a:r.a+(flip?Math.PI:0)});
+    let got=await line(src,r,k,len,flip),over=flip;
+    if(got.score<.9){const other=await line(src,r,k,len,!flip);if(other.score>got.score+.05){got=other;over=!flip}} // unsure: try it upside down too
+    if(got.score>.5)lines.push({...got,x:r.cx,y:r.cy,a:r.a+(over?Math.PI:0)});
   }
   if(lines.length){const a=lines[0].a,nx=-Math.sin(a),ny=Math.cos(a);lines.sort((p,q)=>p.x*nx+p.y*ny-q.x*nx-q.y*ny)}
   return lines;

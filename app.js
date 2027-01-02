@@ -1,7 +1,7 @@
 const SRC={m:'Mustgo',e:'EasyFlip',u:'Underpriced',f:'FlipTip',c:'Closo'};
 const $=id=>document.getElementById(id),v=$('v'),usd=n=>'$'+Math.round(n).toLocaleString('en-US'),el=(t,s,c)=>{const e=document.createElement(t);if(s!=null)e.textContent=s;if(c)e.className=c;return e};
 const mem={get(k,d){try{return JSON.parse(localStorage.getItem('raglo-'+k))??d}catch{return d}},set(k,x){try{localStorage.setItem('raglo-'+k,JSON.stringify(x))}catch{}}};
-let DB=[],WIDE=[],EST=null,workers,ready,on=false,type='',hits=[],last=null,mute={},sound,lock,turn=0,prev=null,idle=0,looks=[],told=null;
+let DB=[],WIDE=[],EST=null,workers,ready,on=false,type='',hits=[],last=null,mute={},sound,lock,turn=0,prev=null,idle=0,looks=[],told=null,faint=[];
 let log=mem.get('found',[]);
 
 const get=f=>fetch(f).then(r=>{if(!r.ok)throw Error();return r.json()});
@@ -99,8 +99,13 @@ function title(){ // the look whose words turned up most often in the other look
   return best.lines.filter(l=>wide[clean(l.text)]||/^[A-Za-z]{0,6} ?& ?[A-Za-z]{0,6}$/.test(l.text.trim())).map(l=>wide[clean(l.text)]||l.text.trim()).join(' ').split(/\s+/).slice(0,6).join(' ');
 }
 function plain(lines){
-  const now=Date.now(),got=readPlain(lines);if(told?.blank&&now-told.id<4000)return; // the person just said there is no tag
-  if(!got.length)return;
+  const now=Date.now(),got=readPlain(lines);if(told?.blank&&!told.dim&&now-told.id<4000)return; // the person just said there is no tag
+  if(!got.length){ // a tag whose brand can't be read still gets a price, once it has had a fair chance
+    if(!hasTag(lines))return;faint=faint.filter(t=>now-t<7000);faint.push(now);
+    if(told?.blank&&now-told.t<30000){told.t=now;flag.hold();return}
+    if(last&&now-last.t<8000||told&&now-told.t<8000||hits.some(x=>now-x.t<4000)||looks.some(f=>now-f.t<4000)||faint.length<4||now-faint[0]<3000){idle=Math.min(idle,3);return}
+    told={id:now,t:now,keys:[],name:'',blank:true,dim:true};last=null;faint=[];paint();return;
+  }
   if(got.length===1&&dist(got[0].key,'UNDER',1)<2){seen({brand:'Under Armour',group:'common',sure:false,models:[]});return}
   looks=looks.filter(f=>now-f.t<5000);
   const again=looks.some(f=>f.got.some(x=>got.some(g=>alike(x.key,g.key))));
@@ -115,11 +120,11 @@ function plain(lines){
   told.name=name;last=null;paint();
 }
 function paint(){ // the card for a brand I don't know, or for a top with no readable tag
-  const me=told,name=me.name,tag=me.blank?'No tag':'Probably common',what=me.blank?(type?TYPES[type].split(' / ')[0]:'Everyday top'):name+kind(),money=ballpark({});
+  const me=told,name=me.name,tag=me.dim?'Can\u2019t read the brand':me.blank?'No tag':'Probably common',what=me.blank?(type?TYPES[type].split(' / ')[0]:'Everyday top'):name+kind(),money=ballpark({});
   const c=$('card'),box=el('div',null,'in'),a=el('a','See used ones that sold on eBay'),p=el('p',null,'buy'),no=el('button','Hide this');c.className='common';
   a.href='https://www.ebay.com/sch/i.html?LH_Sold=1&LH_Complete=1&LH_ItemCondition=3000&_nkw='+encodeURIComponent(me.blank?(TYPES[type]||'top').split(' / ')[0]:name);a.target='_blank';a.rel='noopener';p.append(a,no);
   no.onclick=()=>{me.hidden=true;log=log.filter(x=>x.id!==me.id);save();c.replaceChildren();c.className='';flag()};
-  box.append(el('p',me.blank?'No brand to go on, so this is the usual range for an everyday top. Look for Made in USA, single stitching, old prints, leather, wool or silk, which can be worth more.':'It isn\u2019t one of the '+WIDE.length.toLocaleString('en-US')+' brands I know, so it\u2019s most likely ordinary. If it looks special, check what it sold for.'),...roughly({}),p);c.replaceChildren(head(tag,what,money),box);
+  box.append(el('p',me.blank?(me.dim?'I see a tag but not its brand. Get closer or try better light. Until then,':'No brand to go on, so')+' this is the usual range for an everyday top. Look for Made in USA, single stitching, old prints, leather, wool or silk, which can be worth more.':'It isn\u2019t one of the '+WIDE.length.toLocaleString('en-US')+' brands I know, so it\u2019s most likely ordinary. If it looks special, check what it sold for.'),...roughly({}),p);c.replaceChildren(head(tag,what,money),box);
   flag('common',what,money,'',tag);const x={id:me.id,level:'common',tag,name:what,money},i=log.findIndex(y=>y.id===me.id);if(i<0)log.unshift(x);else log[i]=x;save();
 }
 

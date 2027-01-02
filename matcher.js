@@ -45,8 +45,11 @@ function readBrand(words,db){
 // The wider brand list (brands.json): [name, group, [spellings], alone]. 'alone' names are also everyday words, so they must fill a whole line; spellings with + don't have to.
 const GROUP={luxury:'Luxury brand',designer:'Designer brand',gem:'Sought-after vintage or specialist brand',streetwear:'Streetwear brand',band:'Band or pop-culture piece',mid:'Mid-range brand',common:'Everyday brand'};
 const HOT=new Set(['luxury','designer','gem','streetwear','band']);
+const blur=s=>s.replace(/[1L]/g,'I').replace(/0/g,'O').replace(/[58]/g,'S').replace(/3/g,'E'); // letters and digits that look alike
 function readWide(lines,wide){
   const all=lines.flatMap(l=>l.text.split(/\s+/)).map(clean).filter(Boolean),r=new Set(runs(all)),single=new Set(all),whole=new Set(lines.filter(l=>l.score===undefined||l.score>=.8).map(l=>clean(l.text)));
+  for(const s of[...whole])if(/[A-Z]{4}(\d\d|\d{4})$/.test(s))whole.add(s.replace(/\d+$/,'')); // the size printed right after the name
+  const shape=new Set([...whole].filter(s=>s.length>4).map(blur)),clear=[...whole].filter(s=>s.length>5&&/^\D+$/.test(s));
   let best=null;
   for(const[name,group,spell,alone]of wide)for(let a of spell){
     const free=!alone||a[0]==='+';if(a[0]==='+')a=a.slice(1);
@@ -55,12 +58,15 @@ function readWide(lines,wide){
     else if(a.length<6)d=single.has(a)||whole.has(a)?0:9;
     else if(r.has(a))d=0;
     else if(a.length>8){const k=a.length>12?2:1;for(const s of r)if(Math.abs(s.length-a.length)<=k&&(s[0]===a[0]||s.at(-1)===a.at(-1))){const e=dist(s,a,k);if(e<d)d=e}if(d>k)d=9}
+    if(d===9&&free&&a.length>4&&shape.has(blur(a)))d=1;
+    if(d===9&&free&&!HOT.has(group)&&a.length>5&&a.length<9&&clear.some(s=>(s[0]===a[0]||s.at(-1)===a.at(-1))&&dist(s,a,1)<2))d=1; // one letter off is fine for an everyday brand
     if(d<9&&(!best||a.length-d*3>best.score))best={brand:name,group,score:a.length-d*3,sure:d===0&&free&&a.length>(HOT.has(group)?7:6),models:[]};
   }
   return best;
 }
 // One answer from both lists. The longer name wins, so Versace Jeans Couture doesn't pass as Versace.
 function identify(lines,db,wide){
+  lines=lines.filter(l=>!/v[eê]tements\s+(de|d')/i.test(l.text)); // French for "clothing", not the brand
   const a=readBrand(lines.flatMap(l=>l.text.split(/\s+/)),db),b=readWide(lines,wide),group=n=>wide.find(x=>x[0]===n)?.[1];
   if(b&&(!a||b.brand!==a.brand&&b.score>a.score)&&!(a&&(a.models.length||a.rn)))return b;
   return a?{...a,group:group(a.brand)}:null;
@@ -70,6 +76,8 @@ const DULL=/MADEIN|HECHO|FABRIQU|CHIN[AE]$|^CHN|^(VIETNAM|BANGLADESH|INDIA|INDON
 function readPlain(lines){
   return lines.map(l=>({key:clean(l.text),text:l.text.replace(/[^\p{L}\p{N}&' -]/gu,'').trim(),score:l.score})).filter(l=>l.score>=.88&&/^[A-Z]{5,}$/.test(l.key)&&/[AEIOUY]/.test(l.key)&&!DULL.test(l.key));
 }
+// A tag is there (size, fabric, care or country words), whether or not its brand can be read.
+const hasTag=lines=>lines.some(l=>l.score>.85&&(DULL.test(clean(l.text))||/^(X{0,3}[SL]|[2-5]XL|(EUR|US|UK|CN) ?\d.*|\d{2,3} ?% ?[A-Za-z]{4,}.*)$/i.test(l.text.trim())));
 // A picture logo counts when it is clear and no other logo comes close.
 const LOGO_MIN=.7,LOGO_STRICT={Stussy:.8,'Harley-Davidson':.8,'Tommy Hilfiger':.8},LUX=new Set(['luxury','designer']); // checked on real photos: 150 of these brands, 599 of other brands, 900 from sports and 300 of plain clothes
 function readLogo(logos,db,wide=[]){
