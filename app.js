@@ -1,13 +1,13 @@
 const SRC={m:'Mustgo',e:'EasyFlip',u:'Underpriced',f:'FlipTip',c:'Closo'};
 const $=id=>document.getElementById(id),v=$('v'),usd=n=>'$'+Math.round(n).toLocaleString('en-US'),el=(t,s,c)=>{const e=document.createElement(t);if(s!=null)e.textContent=s;if(c)e.className=c;return e};
 const mem={get(k,d){try{return JSON.parse(localStorage.getItem('raglo-'+k))??d}catch{return d}},set(k,x){try{localStorage.setItem('raglo-'+k,JSON.stringify(x))}catch{}}};
-let DB=[],WIDE=[],EST=null,workers,ready,on=false,type='',hits=[],last=null,mute={},sound,lock,turn=0,prev=null,idle=0,looks=[],told=null,faint=[],LOOKS=[],glances=[],piece=null,wholeOn=false,saved=mem.get('saved',[]);
+let DB=[],WIDE=[],EST=null,workers,ready,on=false,type='',hits=[],last=null,mute={},sound,lock,turn=0,prev=null,idle=0,looks=[],told=null,faint=[],LOOKS=[],KNOWN=[],glances=[],piece=null,wholeOn=false,saved=mem.get('saved',[]);
 let log=mem.get('found',[]);
 const few=k=>k==='blazer'?'blazer':TYPES[k].split(' / ')[0].toLowerCase(),describe=p=>{const s=[p.color,p.pattern==='graphic'?'':p.pattern,few(p.type)].filter(Boolean).join(' ')+(p.pattern==='graphic'?' with a print':'');return s[0].toUpperCase()+s.slice(1)};
 const fresh=()=>piece&&Date.now()-piece.t<20000;
 
 const get=f=>fetch(f).then(r=>{if(!r.ok)throw Error();return r.json()});
-const prices=Promise.all([get('prices.json'),get('brands.json'),get('estimates.json'),get('looks.json').catch(()=>[])]).then(([d,w,e,l])=>{LOOKS=l.map(([brand,item,x])=>({brand,item,emb:unpack(x)}));DB=d.items;WIDE=w;EST=e;$('about').textContent='I know '+new Set([...WIDE.map(x=>x[0]),...DB.map(x=>x.brand)]).size.toLocaleString('en-US')+' brands. '+DB.length+' kinds of tops from '+new Set(DB.map(x=>x.brand)).size+' of them have real resale prices. Everything else gets a rough used range, worked out from similar brands. Newest check: '+d.checked+'.'});
+const prices=Promise.all([get('prices.json'),get('brands.json'),get('estimates.json'),get('looks.json').catch(()=>[]),get('known.json').catch(()=>[])]).then(([d,w,e,l,k])=>{KNOWN=k.map(x=>({...x,e:x.e.map(unpack),row:x.as&&d.items.find(y=>y.brand===x.brand&&y.item===x.as)}));LOOKS=l.map(([brand,item,x])=>({brand,item,emb:unpack(x)}));DB=d.items;WIDE=w;EST=e;$('about').textContent='I know '+new Set([...WIDE.map(x=>x[0]),...DB.map(x=>x.brand)]).size.toLocaleString('en-US')+' brands. '+DB.length+' kinds of tops from '+new Set(DB.map(x=>x.brand)).size+' of them have real resale prices. Everything else gets a rough used range, worked out from similar brands. Newest check: '+d.checked+'.'});
 prices.catch(()=>$('about').textContent='The prices didn\u2019t load. Check your connection and refresh.');
 const offline=navigator.serviceWorker?Promise.race([navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready),new Promise(r=>setTimeout(r,4000))]).catch(()=>{}):Promise.resolve();
 
@@ -27,7 +27,7 @@ for(const[k,n]of[['','Auto'],...Object.entries(TYPES)]){const b=el('button');b.i
 for(const k of['cost','want']){$(k).value=mem.get(k,$(k).value);$(k).oninput=()=>{mem.set(k,$(k).value);if(last)show(last)}}
 
 function beep(gem){navigator.vibrate?.([200,80,200]);if(gem){const s=$('stage');s.classList.remove('hit');void s.offsetWidth;s.classList.add('hit');clearTimeout(beep.t);beep.t=setTimeout(()=>s.classList.remove('hit'),1800)}if(!sound)return;if(sound.state!=='running')sound.resume();[880,1320].forEach((f,i)=>{const o=sound.createOscillator(),g=sound.createGain();o.frequency.value=f;g.gain.value=.25;o.connect(g).connect(sound.destination);o.start(sound.currentTime+i*.15);o.stop(sound.currentTime+i*.15+.13)})}
-const sort=hit=>type||hit.kind||hit.auto||'',price=hit=>value(hit,sort(hit),DB,+$('cost').value||0,+$('want').value||0,EST);
+const sort=hit=>type||hit.kind||hit.auto||'',price=hit=>{const r=value(hit,sort(hit),DB,+$('cost').value||0,+$('want').value||0,EST);return hit.sight&&r.level==='gem'||hit.known?.hot&&(r.level==='common'||r.level==='skip')?{...r,level:'check'}:r}; // going by looks alone is never enough for a gem alert, but a known special piece is never passed over either
 const span=g=>usd(g.low)+' to '+usd(g.high)+(g.more?'+':''),kind=hit=>{const k=type||hit?.auto;return k?' \u00b7 '+TYPES[k].split(' / ')[0]:''};
 function roughly(hit){ // the rough range on the card, for the chosen type or for the usual ones
   const g=guess(hit,sort(hit),EST);if(!g)return[];const why=hit.brand&&EST.own[hit.brand]!==undefined?'this brand\u2019s other tops':hit.group?'similar brands':'everyday brands';
@@ -51,7 +51,7 @@ const row=(name,money,more)=>{const l=el('li'),b=el('b',money);if(more)b.append(
 // The answer, right on the camera picture, so nobody has to scroll to see the price. It goes away once the top is out of view.
 function flag(level,name,money,more,tag){const f=$('flag');clearTimeout(flag.t);if(level!=='gem')$('stage').classList.remove('hit');f.className=level||'';f.replaceChildren();if(!level)return;f.append(el('b',(tag||WORD[level])+(name?': '+name:'')));if(money)f.append(cash(el('span'),money));if(more)f.append(el('i',more));f.append(el('em','Tap for details'));flag.hold()}
 flag.hold=()=>{if(!$('flag').className)return;clearTimeout(flag.t);flag.t=setTimeout(()=>flag(),8000)};
-function raise(hit,r){flag(r.level,label(hit,r)+(label(hit,r).toLowerCase().includes(few(sort(hit)||'tee'))?'':kind(hit)),worth(hit,r),hit.like?'Looks like: '+hit.like.item+', about '+usd(hit.like.median):r.ends?r.ends.lo.name+' to '+r.ends.hi.name:'')}
+function raise(hit,r){flag(r.level,label(hit,r)+(label(hit,r).toLowerCase().includes(few(sort(hit)||'tee'))?'':kind(hit)),worth(hit,r),hit.known?'Looks like: '+hit.known.name+(hit.known.row?', about '+usd(hit.known.row.median):''):hit.like?'Looks like: '+hit.like.item+', about '+usd(hit.like.median):r.ends?r.ends.lo.name+' to '+r.ends.hi.name:'')}
 function show(hit){
   last=hit;const card=$('card'),c=el('div',null,'in');
   const r=price(hit),one=r.use?.length===1&&!r.ends?r.use[0]:null,name=label(hit,r);card.className=r.level;raise(hit,r);card.replaceChildren(head(WORD[r.level],name,worth(hit,r)),c);
@@ -63,7 +63,10 @@ function show(hit){
   }
   else if(one){if(one.low)c.append(scale([one.low,'low end'],[one.high,'high end'],one.median));c.append(el('p',(one.mixed?'Resells for about ':'Used ones sell for about ')+usd(one.median)+'.'),el('p',r.profit>0?'You\u2019d keep about '+usd(r.profit)+' after a 13.6% selling fee and the thrift price, if the buyer pays shipping.':'You\u2019d lose money at the typical price.'),...(r.mixed?[el('p','Those sales may include unworn pieces, so a used one could go for less. Check the used sales below.')]:[]),...(r.rough?[el('p','That is the typical price for everything this brand sells, not just tops, so treat it as a rough guide.')]:[]),el('small',(one.sales?one.sales.toLocaleString('en-US')+' sales, ':'')+'checked '+one.checked+', '+SRC[one.source]))}
   else{c.append(el('p','Typical used prices for each. Tap the type below to narrow it down:'));const u=el('ul');for(const x of[...new Set([...r.use,...(r.list||[])])].sort((a,b)=>b.median-a.median))u.append(row(x.item,usd(x.median),x.low?usd(x.low)+' to '+usd(x.high):''));c.append(u)}
-  if(hit.like)c.append(el('p','From the shape and color it looks most like the '+hit.like.item+', which '+(hit.like.mixed?'resells':'sells used')+' for about '+usd(hit.like.median)+(hit.like.low?' ('+usd(hit.like.low)+' to '+usd(hit.like.high)+')':'')+'. That is my best guess, so check the tag or sold listings.'));
+  if(hit.known){
+    const k=hit.known,a=el('a','Photo by '+k.by);a.href=k.url;a.target='_blank';a.rel='noopener';const q=el('p',(hit.sight?'No tag read yet. I know this one by sight: it':'It')+' looks just like a '+k.brand+' piece I have a photo of, the '+k.name+'. '+(k.row?k.brand+' '+k.as+(/s$|sweater$/.test(k.as)?'':'s')+(k.row.mixed?' resell':' sell used')+' for about '+usd(k.row.median)+(k.row.low?' ('+usd(k.row.low)+' to '+usd(k.row.high)+')':'')+'. ':'')+'I have no sold price for that exact one, so check sold listings. ');q.append(a);c.append(q);
+  }
+  else if(hit.like)c.append(el('p','From the shape and color it looks most like the '+hit.like.item+', which '+(hit.like.mixed?'resells':'sells used')+' for about '+usd(hit.like.median)+(hit.like.low?' ('+usd(hit.like.low)+' to '+usd(hit.like.high)+')':'')+'. That is my best guess, so check the tag or sold listings.'));
   else if(hit.look&&!type)c.append(el('p','Your top looks like this to me: '+hit.look.toLowerCase()+'. If that is wrong, pick the right type.'));
   if(r.more?.length&&one)c.append(el('p','Worth more if it\u2019s the '+r.more.slice(0,4).map(x=>x.item+' ('+usd(x.median)+')').join(', ')+'.'));
   if(hit.logo)c.append(el('p','I recognized the picture logo, not a word. Check the tag to be sure.'));
@@ -71,7 +74,7 @@ function show(hit){
   if(hit.usa&&r.level!=='common')c.append(el('p','The tag says Made in USA. It may be older and worth more, so check sold listings.'));
   if(FAKED.has(hit.brand))c.append(el('p','Often faked. Check the stitching and labels before you pay up.'));
   const a=el('a','See used ones that sold on eBay'),p=el('p',null,'buy'),no=el('button','Wrong brand');
-  a.href='https://www.ebay.com/sch/i.html?LH_Sold=1&LH_Complete=1&LH_ItemCondition=3000&_nkw='+encodeURIComponent(one?name:hit.brand+' '+(TYPES[type]||'').split(' / ')[0]);a.target='_blank';a.rel='noopener';p.append(a,no);c.append(...keeper(name));
+  a.href='https://www.ebay.com/sch/i.html?LH_Sold=1&LH_Complete=1&LH_ItemCondition=3000&_nkw='+encodeURIComponent(hit.known?hit.known.brand+' '+hit.known.name:one?name:hit.brand+' '+(TYPES[type]||'').split(' / ')[0]);a.target='_blank';a.rel='noopener';p.append(a,no);c.append(...keeper(name));
   no.onclick=()=>{mute[hit.brand]=Date.now();log=log.filter(x=>x.id!==hit.id);save();last=null;hits=[];card.className='';flag();$('status').textContent='OK, ignoring '+hit.brand+' for a minute.'};
   c.append(p);return r;
 }
@@ -87,7 +90,7 @@ function seen(hit){
   if(!same&&!hit.sure&&hits.filter(x=>x.key===key).length<(hit.logo&&hit.p<.88?3:2)){$('status').textContent='Maybe '+key+'. Hold it steady\u2026';idle=Math.min(idle,3);return false}
   if(same){
     if(dress(last)){show(last);note(last)}
-    last.t=now;if(hit.line&&!last.line){last.line=hit.line;last.kind=hit.kind;show(last);note(last)}if(last.logo&&!hit.logo){last.logo=false;show(last)}const add=(hit.models||[]).filter(m=>!last.models.includes(m));
+    last.t=now;if(hit.line&&!last.line){last.line=hit.line;last.kind=hit.kind;show(last);note(last)}if(last.logo&&!hit.logo){last.logo=false;show(last)}if(last.sight&&!hit.sight){last.sight=false;show(last);note(last)}const add=(hit.models||[]).filter(m=>!last.models.includes(m));
     if(add.length||hit.usa&&!last.usa){last.models.push(...add);last.usa||=hit.usa;const before=price({...last,models:last.models.filter(m=>!add.includes(m))}).level,r=show(last);note(last);if(r.level==='gem'&&before!=='gem')beep(true)}
     else raise(last,price(last));
     return true;
@@ -136,21 +139,26 @@ function paint(){ // the card for a brand I don't know, or for a top with no rea
 // The whole top: what it is, and how that fits with the tag.
 function dress(x){ // adds what the whole top looked like to the answer from its tag. True when that changed something.
   if(!fresh()||piece.used&&piece.used!==x.id)return false;piece.used=x.id;
-  const was=x.auto+'|'+x.look+'|'+x.like?.item;x.seen0=piece.emb;x.auto=piece.p>=.65?piece.type:x.auto;x.look=describe(piece);
+  const sum=()=>x.auto+'|'+x.look+'|'+x.like?.item+'|'+x.known?.name,was=sum();x.seen0=piece.emb;x.auto=piece.p>=.65?piece.type:x.auto;x.look=describe(piece);
   if(x.brand)x.like=x.models?.length||piece.p<.65?null:alikeTo(piece,x.brand,type||x.kind||x.auto,DB,LOOKS)?.row;
-  return was!==x.auto+'|'+x.look+'|'+x.like?.item;
+  if(x.brand)x.known=knownPiece(piece,x.brand,type,KNOWN)||(x.sight?x.known:null);if(x.known)x.auto=x.known.type;
+  return was!==sum();
 }
 function chip(){if(!type){$('kind').innerHTML=icon(fresh()?piece.type:'');$('kind').append(el('span',fresh()?describe(piece):'What are you holding?'))}}
 function glimpse(r){
   const now=Date.now();const g={...see(r),t:now};if(glances.length&&dot(unit(glances.at(-1).emb),unit(g.emb))<.72)glances=[]; // something else is in view
   glances=glances.filter(x=>now-x.t<4000).slice(-3);glances.push(g);
-  const p=gather(glances);if(!p){if(piece&&!fresh()){piece=null;chip()}return}
+  const mid=glances.length>1&&unit(mean(glances.map(x=>x.emb))),sure=mid&&knownPiece({emb:mid},'',type,KNOWN); // one I know by sight, no tag needed
+  const p=sure?{...gather(glances)||{color:'',pattern:''},type:sure.type,p:.9,emb:mid}:gather(glances);if(!p){if(piece&&!fresh()){piece=null;chip()}return}
   const same=piece&&dot(piece.emb,p.emb)>.8;piece={...p,t:now,used:same&&piece.type===p.type?piece.used:0,from:same&&piece.type===p.type?piece.from:now};chip();
   const old=savedLike(piece,saved);if(old)return recall(old);
   const other=x=>x?.seen0&&(x.auto!==piece.type||dot(x.seen0,piece.emb)<.8); // a different top than the one that answer was for
   for(const x of[last,told])if(x&&!x.seen&&other(x)){
     if(x.t>piece.from+500){x.auto=undefined;piece.used=0;continue} // its words are still in view, so it is this top after all
     if(now-x.t<1500)return;if(x===last)last=null;else told=null;flag()}
+  if(sure&&!(last&&!last.sight&&now-last.t<5000)){
+    if(last?.known!==sure||now-last.t>30000)last=null;if(told)log=log.filter(x=>!(told.seen&&x.id===told.id));
+    seen({brand:sure.brand,group:WIDE.find(x=>x[0]===sure.brand)?.[1]||'mid',models:[],sure:true,sight:true,known:sure,kind:sure.type});return}
   if(last&&now-last.t<5000){if(dress(last)){const was=price(last).level;show(last);note(last);if(was==='gem')flag.hold()}return}
   if(told&&!told.seen&&now-told.t<8000){if(!told.hidden&&dress(told))paint();return}
   if(hits.some(x=>now-x.t<3000)||looks.some(f=>now-f.t<2000)||now-piece.from<1200){idle=Math.min(idle,3);return}
@@ -161,13 +169,13 @@ glimpse.at=0;
 // Tops you have saved yourself: the start of matching exact pieces by sight.
 function keeper(name){
   if(!fresh())return[];const b=el('button','Remember this top'),v=piece.emb,a=el('p',null,'buy');a.append(b);
-  b.onclick=()=>{const n=prompt('What is it?',name);if(!n)return;const m=parseFloat(prompt('What does it sell for used, in dollars?','')?.replace(/[^0-9.]/g,''));if(!(m>=0))return;saved.unshift({name:n.slice(0,80),price:m,e:pack(v),t:Date.now()});saved=saved.slice(0,500);mem.set('saved',saved.map(({name,price,e,t})=>({name,price,e,t})));b.textContent='Saved. I\u2019ll know it next time.';b.disabled=true};
+  b.onclick=()=>{const n=prompt('What is it?',name);if(!n)return;const m=parseFloat(prompt('What does it sell for used, in dollars?','')?.replace(/[^0-9.]/g,''));if(!(m>=0))return;saved.unshift({name:n.slice(0,80),price:m,e:pack(v),t:Date.now(),m:EYE.model});saved=saved.slice(0,500);mem.set('saved',saved.map(({name,price,e,t,m})=>({name,price,e,t,m})));b.textContent='Saved. I\u2019ll know it next time.';b.disabled=true};
   return[a];
 }
 function recall(x){
   const now=Date.now();if(recall.x===x&&now-recall.t<30000&&!last&&!told){recall.t=now;flag.hold();return}const again=recall.x===x&&now-recall.t<60000;recall.x=x;recall.t=now;last=null;told=null;
   const win=keep(x.price,+$('cost').value||0)>=(+$('want').value||0),lv=win?'gem':'common',c=$('card'),box=el('div',null,'in'),m=['About '+usd(x.price),'the price you saved'],no=el('button','Forget this one'),a=el('p',null,'buy');c.className=lv;a.append(no);
-  no.onclick=()=>{saved=saved.filter(y=>y!==x);mem.set('saved',saved.map(({name,price,e,t})=>({name,price,e,t})));c.replaceChildren();c.className='';flag()};
+  no.onclick=()=>{saved=saved.filter(y=>y!==x);mem.set('saved',saved.map(({name,price,e,t,m})=>({name,price,e,t,m})));c.replaceChildren();c.className='';flag()};
   box.append(el('p','This looks like the one you saved on '+new Date(x.t).toLocaleDateString()+'.'),a);c.replaceChildren(head('Seen before',x.name,m),box);flag(lv,x.name,m,'','Seen before');
   log=log.filter(y=>y.id!==x.t);log.unshift({id:x.t,level:lv,tag:'Seen before',name:x.name,money:m});save();if(!again)beep(win);
 }
