@@ -7,7 +7,7 @@ async function file(name){const r=await fetch(new URL('models/'+name,location.hr
 async function load(part){ // words and logos run in separate workers, so neither waits for the other
   const o={executionProviders:['wasm'],graphOptimizationLevel:'all'};let n=0;
   const model=async f=>{const s=await ort.InferenceSession.create(new Uint8Array(await(await file(f)).arrayBuffer()),o);postMessage({loaded:++n});return s};
-  if(part==='top'){top=await model('top-1.onnx');return}
+  if(part==='top'){top=await model('top-2.onnx');return}
   if(part==='logos'){LOGOS.push(...(await(await file('logos-3.txt')).text()).trim().split('\n'));logo=await model('logo-3.onnx');return}
   keys=['',...(await(await file('keys.txt')).text()).replace(/\r/g,'').replace(/\n$/,'').split('\n'),' '];
   det=await model('det.onnx');rec=await model('rec.onnx');cls=await model('cls.onnx');

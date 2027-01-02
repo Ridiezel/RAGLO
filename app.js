@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id),v=$('v'),usd=n=>'$'+Math.round(n).toLoca
 const mem={get(k,d){try{return JSON.parse(localStorage.getItem('raglo-'+k))??d}catch{return d}},set(k,x){try{localStorage.setItem('raglo-'+k,JSON.stringify(x))}catch{}}};
 let DB=[],WIDE=[],EST=null,workers,ready,on=false,type='',hits=[],last=null,mute={},sound,lock,turn=0,prev=null,idle=0,looks=[],told=null,faint=[],LOOKS=[],glances=[],piece=null,wholeOn=false,saved=mem.get('saved',[]);
 let log=mem.get('found',[]);
-const few=k=>TYPES[k].split(' / ')[0].toLowerCase(),describe=p=>{const s=[p.color,p.pattern==='graphic'?'':p.pattern,few(p.type)].filter(Boolean).join(' ')+(p.pattern==='graphic'?' with a print':'');return s[0].toUpperCase()+s.slice(1)};
+const few=k=>k==='blazer'?'blazer':TYPES[k].split(' / ')[0].toLowerCase(),describe=p=>{const s=[p.color,p.pattern==='graphic'?'':p.pattern,few(p.type)].filter(Boolean).join(' ')+(p.pattern==='graphic'?' with a print':'');return s[0].toUpperCase()+s.slice(1)};
 const fresh=()=>piece&&Date.now()-piece.t<20000;
 
 const get=f=>fetch(f).then(r=>{if(!r.ok)throw Error();return r.json()});
@@ -84,7 +84,7 @@ function seen(hit){
   if(now-(mute[key]||0)<60000)return false;
   hits=hits.filter(x=>now-x.t<8000);hits.push({key,t:now});
   const same=last&&last.brand===key&&now-last.t<30000;
-  if(!same&&!hit.sure&&hits.filter(x=>x.key===key).length<(hit.logo?3:2)){$('status').textContent='Maybe '+key+'. Hold it steady\u2026';idle=Math.min(idle,3);return false}
+  if(!same&&!hit.sure&&hits.filter(x=>x.key===key).length<(hit.logo&&hit.p<.88?3:2)){$('status').textContent='Maybe '+key+'. Hold it steady\u2026';idle=Math.min(idle,3);return false}
   if(same){
     if(dress(last)){show(last);note(last)}
     last.t=now;if(hit.line&&!last.line){last.line=hit.line;last.kind=hit.kind;show(last);note(last)}if(last.logo&&!hit.logo){last.logo=false;show(last)}const add=(hit.models||[]).filter(m=>!last.models.includes(m));

@@ -83,7 +83,7 @@ const LOGO_MIN=.7,LOGO_STRICT={Stussy:.8,'Harley-Davidson':.8,'Tommy Hilfiger':.
 function readLogo(logos,db,wide=[]){
   const[a,b]=logos||[];if(!a||b&&b.p>a.p*.7)return null;
   const w=wide.find(x=>x[0]===a.brand);if(a.p<(LOGO_STRICT[a.brand]||(LUX.has(w?.[1])?.8:LOGO_MIN)))return null; // a false luxury alarm costs money, so those must be surer
-  return w||db.some(x=>x.brand===a.brand)?{brand:a.brand,group:w?.[1],sure:false,logo:true,models:[]}:null;
+  return w||db.some(x=>x.brand===a.brand)?{brand:a.brand,group:w?.[1],sure:false,logo:true,p:a.p,models:[]}:null;
 }
 const keep=(m,cost)=>m*(1-.136)-.4-cost; // eBay fee, buyer pays postage
 // Product lines printed on tags or fronts. They say which piece it is and often what type, even when there is no price for that exact line.
