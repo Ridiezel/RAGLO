@@ -137,7 +137,7 @@ function paint(){ // the card for a brand I don't know, or for a top with no rea
 function dress(x){ // adds what the whole top looked like to the answer from its tag. True when that changed something.
   if(!fresh()||piece.used&&piece.used!==x.id)return false;piece.used=x.id;
   const was=x.auto+'|'+x.look+'|'+x.like?.item;x.seen0=piece.emb;x.auto=piece.p>=.65?piece.type:x.auto;x.look=describe(piece);
-  if(x.brand)x.like=x.models?.length?null:alikeTo(piece,x.brand,type||x.kind||x.auto,DB,LOOKS)?.row;
+  if(x.brand)x.like=x.models?.length||piece.p<.65?null:alikeTo(piece,x.brand,type||x.kind||x.auto,DB,LOOKS)?.row;
   return was!==x.auto+'|'+x.look+'|'+x.like?.item;
 }
 function chip(){if(!type){$('kind').innerHTML=icon(fresh()?piece.type:'');$('kind').append(el('span',fresh()?describe(piece):'What are you holding?'))}}
@@ -148,7 +148,9 @@ function glimpse(r){
   const same=piece&&dot(piece.emb,p.emb)>.8;piece={...p,t:now,used:same&&piece.type===p.type?piece.used:0,from:same&&piece.type===p.type?piece.from:now};chip();
   const old=savedLike(piece,saved);if(old)return recall(old);
   const other=x=>x?.seen0&&(x.auto!==piece.type||dot(x.seen0,piece.emb)<.8); // a different top than the one that answer was for
-  for(const x of[last,told])if(x&&!x.seen&&other(x)){if(now-x.t<1500)return;if(x===last)last=null;else told=null;flag()}
+  for(const x of[last,told])if(x&&!x.seen&&other(x)){
+    if(x.t>piece.from+500){x.auto=undefined;piece.used=0;continue} // its words are still in view, so it is this top after all
+    if(now-x.t<1500)return;if(x===last)last=null;else told=null;flag()}
   if(last&&now-last.t<5000){if(dress(last)){const was=price(last).level;show(last);note(last);if(was==='gem')flag.hold()}return}
   if(told&&!told.seen&&now-told.t<8000){if(!told.hidden&&dress(told))paint();return}
   if(hits.some(x=>now-x.t<3000)||looks.some(f=>now-f.t<2000)||now-piece.from<1200){idle=Math.min(idle,3);return}
