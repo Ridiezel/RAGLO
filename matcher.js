@@ -52,7 +52,7 @@ function readWide(lines,wide){
   const shape=new Set([...whole].filter(s=>s.length>4).map(blur)),clear=[...whole].filter(s=>s.length>5&&/^\D+$/.test(s));
   let best=null;
   for(const[name,group,spell,alone]of wide)for(let a of spell){
-    const free=!alone||a[0]==='+';if(a[0]==='+')a=a.slice(1);
+    const free=(!alone||a[0]==='+')&&a[0]!=='!';if(a[0]==='+'||a[0]==='!')a=a.slice(1); // ! must fill a whole line even if the brand's other spellings don't
     let d=9;
     if(!free)d=whole.has(a)?0:9;
     else if(a.length<6)d=single.has(a)||whole.has(a)?0:9;
@@ -64,8 +64,16 @@ function readWide(lines,wide){
   }
   return best;
 }
+// Fabric and product names that belong to one company, for tags where the logo is a picture or worn off.
+const OWN={DRIFIT:'Nike',THERMAFIT:'Nike',STORMFIT:'Nike',CLIMAFIT:'Nike',TECHFLEECE:'Nike',AEROREACT:'Nike',CLIMALITE:'Adidas',CLIMACOOL:'Adidas',CLIMAWARM:'Adidas',AEROREADY:'Adidas',HEATGEAR:'Under Armour',COLDGEAR:'Under Armour',ALLSEASONGEAR:'Under Armour',DRYCELL:'Puma',WARMCELL:'Puma',PLAYDRY:'Reebok',SPEEDWICK:'Reebok',
+OMNIHEAT:'Columbia',OMNITECH:'Columbia',OMNISHADE:'Columbia',OMNIWICK:'Columbia',OMNISHIELD:'Columbia',HYVENT:'The North Face',DRYVENT:'The North Face',FLASHDRY:'The North Face',NUPTSE:'The North Face',SUMMITSERIES:'The North Face',CAPILENE:'Patagonia',H2NO:'Patagonia',SYNCHILLA:'Patagonia',REVERSEWEAVE:'Champion',GHOSTWHISPERER:'Mountain Hardwear',RAINDEFENDER:'Carhartt'};
 // One answer from both lists. The longer name wins, so Versace Jeans Couture doesn't pass as Versace.
 function identify(lines,db,wide){
+  const hit=name(lines,db,wide)||name([...lines].reverse(),db,wide);if(hit)return hit; // the second try is for names stacked on two lines and read bottom first
+  const k=lines.filter(l=>!(l.score<.85)).map(l=>clean(l.text)).find(x=>OWN[x]);
+  return k?{brand:OWN[k],group:wide.find(x=>x[0]===OWN[k])?.[1],score:5,sure:false,models:[]}:null;
+}
+function name(lines,db,wide){
   lines=lines.filter(l=>!/v[eê]tements\s+(de|d')/i.test(l.text)); // French for "clothing", not the brand
   const a=readBrand(lines.flatMap(l=>l.text.split(/\s+/)),db),b=readWide(lines,wide),group=n=>wide.find(x=>x[0]===n)?.[1];
   if(b&&(!a||b.brand!==a.brand&&b.score>a.score)&&!(a&&(a.models.length||a.rn)))return b;
