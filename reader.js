@@ -1,12 +1,13 @@
 // Reads words and spots picture logos in a camera frame, in the background, on the device. Word models: PaddleOCR PP-OCRv4 (Apache 2.0). Logo model: trained for RAGLO. Engine: ONNX Runtime Web (MIT).
 importScripts('vendor/ort.wasm.min.js');
 ort.env.wasm.wasmPaths=new URL('vendor/',location.href).href;ort.env.wasm.numThreads=1;
-let det,rec,cls,logo,keys;
+let det,rec,cls,logo,keys,top;
 const LOGOS=[];
 async function file(name){const r=await fetch(new URL('models/'+name,location.href));if(!r.ok)throw Error('download failed: '+name);return r}
 async function load(part){ // words and logos run in separate workers, so neither waits for the other
   const o={executionProviders:['wasm'],graphOptimizationLevel:'all'};let n=0;
   const model=async f=>{const s=await ort.InferenceSession.create(new Uint8Array(await(await file(f)).arrayBuffer()),o);postMessage({loaded:++n});return s};
+  if(part==='top'){top=await model('top-1.onnx');return}
   if(part==='logos'){LOGOS.push(...(await(await file('logos-3.txt')).text()).trim().split('\n'));logo=await model('logo-3.onnx');return}
   keys=['',...(await(await file('keys.txt')).text()).replace(/\r/g,'').replace(/\n$/,'').split('\n'),' '];
   det=await model('det.onnx');rec=await model('rec.onnx');cls=await model('cls.onnx');
@@ -67,6 +68,11 @@ async function spot(bmp){ // strongest match for each picture logo, in a detaile
   }
   return[...best].map(([brand,p])=>({brand,p})).filter(x=>x.p>.3).sort((x,y)=>y.p-x.p);
 }
+async function whole(bmp){ // the whole top: scores for its type, color and pattern, and a fingerprint of how it looks
+  const N=224,g=canvas('top',N,N),k=N/Math.max(bmp.width,bmp.height),w=bmp.width*k,h=bmp.height*k;g.fillStyle='#727272';g.fillRect(0,0,N,N);g.imageSmoothingQuality='high';g.drawImage(bmp,(N-w)/2,(N-h)/2,w,h);
+  const d=g.getImageData(0,0,N,N).data,n=N*N,a=new Float32Array(n*3),M=[.4815,.4578,.4082],S=[.2686,.2613,.2758];for(let i=0;i<n;i++)for(let c=0;c<3;c++)a[c*n+i]=(d[i*4+c]/255-M[c])/S[c];
+  const o=await top.run({image:new ort.Tensor('float32',a,[1,3,N,N])});return Object.fromEntries(Object.entries(o).map(([k,v])=>[k,Array.from(v.data)]));
+}
 async function line(src,r,k,len,flip){ // the words in one box, and how clear they are
   const t=await run(rec,tensor(cut(src,r,k,Math.max(len,160),flip),[.5,.5,.5],[.5,.5,.5])),[,T,C]=t.dims,d=t.data;
   let text='',p=0,n=0,prev=0;
@@ -90,6 +96,6 @@ async function read(bmp,side){
   return lines;
 }
 onmessage=async({data})=>{
-  try{if(data.load){await load(data.load);postMessage({ready:true})}else{const t=performance.now(),out=logo?{logos:await spot(data.frame)}:{lines:await read(data.frame,data.side||736)};data.frame.close();postMessage({...out,ms:performance.now()-t})}}
+  try{if(data.load){await load(data.load);postMessage({ready:true})}else{const t=performance.now(),out=data.whole?{top:await whole(data.frame)}:logo?{logos:await spot(data.frame)}:{lines:await read(data.frame,data.side||736)};data.frame.close();postMessage({...out,ms:performance.now()-t})}}
   catch(e){postMessage({error:e.message})}
 };

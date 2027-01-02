@@ -1,0 +1,108 @@
+# What each priced piece looks like, so the picture model can say which one a top most resembles once the brand is known. brand|item|words
+Adidas|track jacket|a zip-up track jacket with three stripes down the sleeves
+Adidas|vintage soccer jersey|a soccer jersey
+Adidas|vintage track jacket|a shiny retro track jacket with three stripes down the sleeves
+AllSaints|leather jacket|a leather biker jacket
+AllSaints|shirt|a t-shirt
+AllSaints|sweater|a knit sweater
+Arc'teryx|Alpha SV jacket|a hooded waterproof shell jacket
+Arc'teryx|Atom jacket|a thin padded hooded jacket
+Arc'teryx|Cerium jacket|a light down puffer jacket
+Arc'teryx|shirt|a t-shirt
+Aritzia|Cocoon coat|a long wool coat
+Aritzia|Super Puff|a short shiny puffer jacket
+Aritzia|sweater|a knit sweater
+Aritzia|TNA hoodie|a plain hoodie
+Banana Republic|suit or blazer|a blazer
+Banana Republic|sweater|a knit sweater
+BAPE|Shark full-zip hoodie|a full-zip camouflage hoodie with a shark face on the hood
+BAPE|hoodie|a pullover hoodie
+BAPE|T-shirt|a graphic t-shirt
+Barbour|Bedale jacket|a waxed cotton jacket with a corduroy collar
+Burberry|trench coat|a beige trench coat
+Burberry|quilted jacket|a diamond quilted jacket
+Burberry|shirt|a checked button-up shirt
+Canada Goose|Expedition parka|a long hooded parka with a fur trim
+Canada Goose|Chilliwack bomber|a short bomber jacket with a fur trim hood
+Canada Goose|HyBridge jacket|a light down puffer jacket
+Canada Goose|vest|a puffer vest
+Carhartt|Active jacket|a canvas work jacket with a hood
+Carhartt|Detroit jacket|a short brown canvas work jacket with a corduroy collar
+Carhartt|chore coat|a canvas chore coat with buttons and big pockets
+Carhartt|hoodie|a hooded sweatshirt
+Carhartt|pocket T-shirt|a t-shirt with a chest pocket
+Carhartt|shirt|a button-up work shirt
+Carhartt|vest|a canvas work vest
+Columbia|Bugaboo jacket|a winter ski jacket
+Columbia|PFG shirt|a fishing shirt with buttons and chest pockets
+Free People|sweater|a loose knit sweater
+Free People|jacket|a jacket
+J.Crew|coat|a wool coat
+J.Crew|Rollneck sweater|a chunky knit sweater with a rolled neck
+J.Crew|suit or blazer|a blazer
+J.Crew|shirt|a button-up shirt
+L.L.Bean|jacket|a jacket
+L.L.Bean|sweater|a knit sweater
+L.L.Bean|shirt|a plaid flannel shirt
+Levi's|trucker jacket|a denim jacket
+Lululemon|Align tank|a cropped sports tank top
+Lululemon|Define jacket|a fitted zip-up running jacket
+Lululemon|Scuba hoodie|a hoodie
+Lululemon|Swiftly Tech top|a fitted long sleeve running top
+Lululemon|Metal Vent Tech top|a men's athletic t-shirt
+Moncler|Maya jacket|a shiny hooded down puffer jacket
+Moncler|vest|a puffer vest
+Moncler|hoodie or sweatshirt|a sweatshirt
+Nike|ACG jacket|a colorful hooded outdoor jacket
+Nike|windbreaker|a thin nylon windbreaker jacket
+Nike|sweatshirt|a sweatshirt with a logo on the chest
+Nike|Tech Fleece|a smooth slim full-zip hoodie with a zipped sleeve pocket
+Nike|shirt|a t-shirt
+Patagonia|Better Sweater|a full-zip knit fleece jacket
+Patagonia|Better Sweater 1/4-zip|a quarter-zip knit fleece pullover
+Patagonia|Better Sweater vest|a fleece vest
+Patagonia|Capilene base layer|a thin long sleeve base layer
+Patagonia|Down Sweater|a down puffer jacket with horizontal quilting
+Patagonia|Houdini jacket|a very thin hooded windbreaker
+Patagonia|Nano Puff|a thin quilted jacket with a brick pattern
+Patagonia|Nano Puff vest|a thin quilted vest
+Patagonia|Retro-X fleece|a fluffy cream fleece jacket with a chest pocket in another color
+Patagonia|Retro-X fleece vest|a fluffy cream fleece vest
+Patagonia|Synchilla Snap-T|a fleece pullover with snap buttons at the neck and a chest pocket
+Patagonia|T-shirt|a t-shirt
+Patagonia|Torrentshell|a hooded rain jacket
+Pendleton|49er jacket|a plaid wool jacket with buttons
+Pendleton|Board Shirt|a plaid wool shirt with flap pockets
+Pendleton|Westerley cardigan|a chunky zip cardigan with a bold geometric pattern
+Pendleton|wool shirt|a plaid wool shirt
+Polo Ralph Lauren|Big Pony polo shirt|a polo shirt with a very large pony logo on the chest
+Polo Ralph Lauren|polo shirt|a polo shirt
+Polo Ralph Lauren|cable-knit sweater|a cable-knit sweater
+Polo Ralph Lauren|Polo Bear sweater|a knit sweater with a teddy bear on the front
+Polo Ralph Lauren|rugby shirt|a striped rugby shirt with a white collar
+Polo Ralph Lauren|oxford or button-down shirt|a button-down shirt
+Polo Ralph Lauren|suit or blazer|a blazer
+Polo Ralph Lauren|sweater|a plain knit sweater
+Polo Ralph Lauren|jacket or coat|a jacket
+The North Face|Denali fleece|a fleece jacket with black nylon shoulder panels
+The North Face|McMurdo parka|a long hooded parka with a fur trim
+The North Face|Mountain Jacket (Gore-Tex)|a hooded waterproof shell jacket
+The North Face|Nuptse jacket|a boxy puffer jacket with thick baffles and black shoulders
+The North Face|ThermoBall jacket|a thin jacket quilted in small squares
+The North Face|shirt|a t-shirt
+Theory|blazer|a blazer
+Theory|cashmere sweater|a fine knit sweater
+Tommy Hilfiger|polo shirt|a polo shirt
+Tommy Hilfiger|button-down shirt|a button-down shirt
+Tommy Hilfiger|sweater|a knit sweater
+Tommy Hilfiger|suit or blazer|a blazer
+Tommy Hilfiger|vintage jacket (1990s)|a big red, white and blue windbreaker jacket
+True Religion|denim jacket|a denim jacket
+True Religion|track jacket|a zip-up track jacket
+True Religion|hoodie or sweatshirt|a hoodie
+True Religion|T-shirt|a t-shirt
+Wrangler|denim jacket|a denim jacket
+Wrangler|pearl snap shirt|a western shirt with snap buttons
+Vineyard Vines|Shep quarter-zip|a quarter-zip pullover
+Vineyard Vines|polo shirt|a polo shirt
+Vineyard Vines|shirt|a checked button-up shirt
