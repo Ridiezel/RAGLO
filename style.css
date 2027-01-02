@@ -20,7 +20,7 @@ button,input{font:inherit;color:inherit}button{min-height:48px;padding:10px 16px
 #flag{position:absolute;left:10px;right:10px;bottom:10px;display:none;padding:10px 14px 11px 40px;border-radius:16px;text-align:left;font-weight:500;background:radial-gradient(circle at 20px 50%,#171616 0 6px,#fff 6.5px 9px,#0000 9.5px) no-repeat,var(--tag);color:var(--ink);box-shadow:0 4px 0 #0004;line-height:1.2}
 #flag.gem,#flag.check,#flag.skip,#flag.common{display:block;animation:drop .22s ease-out}@keyframes drop{from{transform:translateY(16px);opacity:0}}
 #flag b{display:block;font-size:18px;font-weight:700}#flag span{display:block;font:800 35px/1.05 var(--big)}#flag span small{margin-left:7px;font:600 16px Sofia,system-ui,sans-serif;color:inherit}#flag i{display:block;font-style:normal;font-size:15px}
-.gem{--tag:#45dd94}.check{--tag:#ffd84a}.skip,.common{--tag:#e8e6e4}
+.gem{--tag:#45dd94}.check{--tag:#d2331f}#flag.check,.check .top{color:#fff}.skip,.common{--tag:#e8e6e4}
 #stage.hit::after{content:"";position:absolute;inset:0;border:10px solid #45dd94;border-radius:20px;pointer-events:none;animation:hit .45s 4 alternate}@keyframes hit{from{background:#45dd9466}to{background:#45dd9400}}
 
 .pair{display:flex;gap:10px;margin-top:12px}.pair button{flex:1}#cam{min-height:56px;background:var(--ink);color:#fff;font-size:20px;font-weight:750}#light{display:none;flex:0 1 auto}
