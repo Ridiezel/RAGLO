@@ -2,6 +2,7 @@
 Camera page that reads clothing tags on the phone and shows what the piece usually resells for. Live: https://ridiezel.github.io/RAGLO/
 
 - `prices.json`: the price database. `scripts/refresh.mjs` rebuilds it from Mustgo's open data plus `scripts/extras.json`.
+- `estimates.json`: rough used ranges for tops with no sold price, built from prices.json by `node scripts/estimates.mjs` (rerun after any price or brand change). Hidden-brand check: 86% land between half and double. Rough ranges never set off a gem alert.
 - `matcher.js`: turns words into a brand and a price. `reader.js`: reads words, in the background. `app.js`: the page. It keeps the sharpest recent pictures and runs two word readers when the phone has the cores for it. Tags that read clearly but match no known brand show "Probably common". `sw.js`: offline use.
 - `scripts/brands.txt`: the brand list, most valuable groups first. The groups are judgement calls, not prices. Run `node scripts/brands.mjs` after editing it to rebuild `brands.json`.
 - `models/`: PaddleOCR PP-OCRv4 (Apache 2.0), and `logo-3.onnx`, a small picture-logo spotter trained for RAGLO on computer-made practice images (56 brands, listed in `logos-3.txt`). `vendor/`: ONNX Runtime Web (MIT).

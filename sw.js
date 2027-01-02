@@ -1,5 +1,5 @@
 // Keeps the app working with weak signal: big files are saved once, the rest is refreshed whenever there is a connection.
-const SHELL='raglo-shell-3',BIG='raglo-big-1',FILES=['./','index.html','app.js','matcher.js','reader.js','prices.json','brands.json'];
+const SHELL='raglo-shell-4',BIG='raglo-big-1',FILES=['./','index.html','app.js','matcher.js','reader.js','prices.json','brands.json','estimates.json'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(SHELL).then(c=>c.addAll(FILES)).then(()=>skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('raglo-')&&n!==SHELL&&n!==BIG).map(n=>caches.delete(n)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{

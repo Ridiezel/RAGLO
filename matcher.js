@@ -78,12 +78,48 @@ function readLogo(logos,db,wide=[]){
   return w||db.some(x=>x.brand===a.brand)?{brand:a.brand,group:w?.[1],sure:false,logo:true,models:[]}:null;
 }
 const keep=(m,cost)=>m*(1-.136)-.4-cost; // eBay fee, buyer pays postage
-function value(hit,type,db,cost,want){
+// Product lines printed on tags or fronts. They say which piece it is and often what type, even when there is no price for that exact line.
+const LINES={Nike:[['Dri-FIT','DRIFIT'],['Therma-FIT','THERMAFIT','hoodie'],['Storm-FIT','STORMFIT','jacket'],['Clima-FIT','CLIMAFIT','jacket'],['Nike Pro','NIKEPRO','tee'],['Team Nike','TEAMNIKE'],['Nike SB','NIKESB'],['Nike Golf','NIKEGOLF','polo'],['Windrunner','WINDRUNNER','jacket']],
+Adidas:[['Climalite','CLIMALITE'],['Climacool','CLIMACOOL'],['Climawarm','CLIMAWARM','hoodie'],['Originals','ADIDASORIGINALS'],['Terrex','TERREX','jacket'],['Firebird','FIREBIRD','jacket']],
+'Under Armour':[['HeatGear','HEATGEAR','tee'],['ColdGear','COLDGEAR'],['AllSeasonGear','ALLSEASONGEAR'],['Storm','UASTORM','hoodie'],['Threadborne','THREADBORNE','tee']],
+Columbia:[['Omni-Heat','OMNIHEAT','jacket'],['Omni-Tech','OMNITECH','jacket'],['Titanium','TITANIUM','jacket'],['Interchange','INTERCHANGE','jacket']],
+Patagonia:[['Micro Puff','MICROPUFF','jacket'],['Micro D','MICROD','jacket'],['R2','R2','jacket'],['Worn Wear','WORNWEAR'],['H2No','H2NO','jacket']],
+'The North Face':[['Summit Series','SUMMITSERIES','jacket'],['HyVent','HYVENT','jacket'],['DryVent','DRYVENT','jacket'],['Apex','APEXBIONIC','jacket'],['Steep Tech','STEEPTECH','jacket'],['FlashDry','FLASHDRY','tee']],
+"Arc'teryx":[['Gamma','GAMMA','jacket'],['Zeta','ZETA','jacket'],['Kyanite','KYANITE','jacket'],['Covert','COVERT','jacket'],['Motus','MOTUS','tee']],
+Carhartt:[['Rain Defender','RAINDEFENDER','hoodie'],['Force','FORCE','tee'],['Relaxed Fit','RELAXEDFIT'],['Loose Fit','LOOSEFIT'],['Santa Fe','SANTAFE','jacket']],
+'Ralph Lauren':[],'Tommy Hilfiger':[['Tommy Jeans','TOMMYJEANS'],['Hilfiger Athletics','HILFIGERATHLETICS']],
+Lululemon:[['Silverescent','SILVERESCENT','tee'],['Everlux','EVERLUX'],['Nulu','NULU'],['Luon','LUON']],"Levi's":[['Sherpa','SHERPA','jacket'],['Vintage Clothing','VINTAGECLOTHING']],Burberry:[['Brit','BURBERRYBRIT'],['London','BURBERRYLONDON']],
+'Mountain Hardwear':[['Ghost Whisperer','GHOSTWHISPERER','jacket']],Marmot:[['PreCip','PRECIP','jacket']],Champion:[['Eco Fleece','ECOFLEECE','hoodie'],['Powerblend','POWERBLEND','hoodie']]};
+function readLine(lines,brand){
+  const l=LINES[brand];if(!l)return null;const r=new Set(runs(lines.flatMap(x=>x.text.split(/\s+/)).map(clean).filter(Boolean))),f=l.find(x=>r.has(x[1]));return f?{line:f[0],kind:f[2]||''}:null;
+}
+// The cheapest and dearest used piece this brand could be, each with a name. Ends without real sales are marked rough.
+const NAMED={tee:'T-shirt',sweater:'sweater',jacket:'jacket'};
+function ends(hit,type,rows,est){
+  const e=rows.filter(x=>!/ x /.test(x.item)).map(x=>({name:x.item,low:x.low||x.median,high:x.high||x.median,at:x.median}));
+  if(!type&&est){ // type not known: fill in the kinds of top we have no sales for
+    const outer=rows.length&&rows.every(x=>/jacket|vest/.test(x.type))&&hit.group==='gem'; // a coat maker, so don't invent a T-shirt
+    for(const t of Object.keys(NAMED)){if(outer||rows.some(x=>x.type===t||x.type==='top'&&t==='tee'))continue;const g=guess(hit,t,est);if(g)e.push({name:NAMED[t],low:g.low,high:g.high,at:(g.low+g.high)/2,rough:true})}
+  }
+  if(e.length<2)return null;const lo=e.reduce((a,b)=>b.low<a.low?b:a),hi=e.reduce((a,b)=>b.high>a.high?b:a);
+  return lo===hi?null:{lo,hi};
+}
+// A rough used range when there is no sold price: built by scripts/estimates.mjs from the sold prices of similar brands. Never enough for a gem alert.
+function guess(hit,type,est){
+  if(!est)return null;const t=type||'top',nice=n=>n<50?Math.round(n):Math.round(n/5)*5;
+  if(hit.group==='band'&&(!type||type==='tee'||type==='top'))return{low:30,high:130};
+  const at=(g,own)=>est.type[t]+(est.level[g]??0)+own;
+  if(!hit.group)return{low:nice(Math.exp(at('common',0)+est.far[0])),high:nice(Math.exp(at('mid',0)))}; // brand unknown: everyday, up to mid-range
+  const g=hit.group==='band'?'mid':hit.group,own=est.own[hit.brand],r=own===undefined?est.far:est.near,m=at(g,own||0);
+  return{low:nice(Math.exp(m+r[0])),high:nice(Math.exp(m+r[1])),more:HOT.has(g)}; // more: the best pieces go well past the usual range
+}
+function value(hit,type,db,cost,want,est){
   const all=db.filter(x=>x.brand===hit.brand),own=all.filter(x=>x.type!=='any'),rows=own.length?own:all;
   let inType=type?own.filter(x=>x.type===type):rows;
   if(!inType.length&&MIXED.has(type))inType=own.filter(x=>x.type==='top');
+  const sure=own.filter(x=>hit.models.includes(x.item));if(type&&sure.length&&!inType.some(x=>sure.includes(x)))inType=sure; // the tag names the item, so it beats a type picked for an earlier top
   if(!inType.length)inType=all.filter(x=>x.type==='any');
-  if(!inType.length)return{level:HOT.has(hit.group)?'check':'common',bare:true,rows,more:[]};
+  if(!inType.length)return{level:HOT.has(hit.group)?'check':'common',bare:true,rows,more:[],ends:type?null:ends(hit,type,rows,est)};
   const rough=inType.every(x=>x.type==='any'); // one price for everything the brand sells, so never a sure gem
   const named=inType.filter(x=>hit.models.includes(x.item));
   const plain=inType.filter(x=>!MODEL[x.item]);
@@ -92,6 +128,7 @@ function value(hit,type,db,cost,want){
   const poor=top<30||!HOT.has(hit.group)?'common':'skip';
   const mixed=use.some(x=>x.mixed); // sales that may include unworn pieces, so the used price could be lower: never a sure gem
   const level=keep(floor,cost)>=want?rough||mixed?'check':'gem':keep(top,cost)>=want?'check':poor;
-  const more=inType.filter(x=>!use.includes(x)&&x.median>top&&keep(x.median,cost)>=want).sort((a,b)=>b.median-a.median);
-  return{level:level===poor&&more.length?'check':level,use,more,floor,top,rough,mixed,profit:keep(floor,cost)};
+  const more=named.length?[]:inType.filter(x=>!use.includes(x)&&x.median>top&&keep(x.median,cost)>=want).sort((a,b)=>b.median-a.median);
+  const span=named.length?null:ends(hit,type,inType,est),cheap=span?.lo.rough&&keep(span.lo.low,cost)<want; // could just as well be a cheap piece, so look closer first
+  return{level:level===poor&&more.length||level==='gem'&&cheap?'check':level,ends:span,list:inType,use,more,floor,top,rough,mixed,profit:keep(floor,cost)};
 }
