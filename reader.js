@@ -1,16 +1,17 @@
-// Reads words and spots picture logos in a camera frame, in the background, on the device. Word models: PaddleOCR PP-OCRv4 (Apache 2.0). Logo model: trained for RAGLO. Engine: ONNX Runtime Web (MIT).
+// Reads words and spots picture logos in a camera frame, in the background, on the device. Word models: PaddleOCR PP-OCRv4 and v6 (Apache 2.0). Logo model: trained for RAGLO. Engine: ONNX Runtime Web (MIT).
 importScripts('vendor/ort.wasm.min.js');
 ort.env.wasm.wasmPaths=new URL('vendor/',location.href).href;ort.env.wasm.numThreads=1;
-let det,rec,cls,logo,keys,top;
+let det,rec,cls,logo,keys,top,det6;
 const LOGOS=[];
 async function file(name){const r=await fetch(new URL('models/'+name,location.href));if(!r.ok)throw Error('download failed: '+name);return r}
 async function load(part){ // words and logos run in separate workers, so neither waits for the other
   const o={executionProviders:['wasm'],graphOptimizationLevel:'all'};let n=0;
   const model=async f=>{const s=await ort.InferenceSession.create(new Uint8Array(await(await file(f)).arrayBuffer()),o);postMessage({loaded:++n});return s};
   if(part==='top'){top=await model('top-4.onnx');return}
+  if(part==='hard'){det6??=await model('det-6.onnx');return} // finds faint and small words better but takes longer, so only for tags that stay unread
   if(part==='logos'){LOGOS.push(...(await(await file('logos-3.txt')).text()).trim().split('\n'));logo=await model('logo-3.onnx');return}
-  keys=['',...(await(await file('keys.txt')).text()).replace(/\r/g,'').replace(/\n$/,'').split('\n'),' '];
-  det=await model('det.onnx');rec=await model('rec.onnx');cls=await model('cls.onnx');
+  keys=['',...(await(await file('keys-6.txt')).text()).replace(/\r/g,'').replace(/\n$/,'').split('\n'),' '];
+  det=await model('det.onnx');rec=await model('rec-6.onnx');cls=await model('cls.onnx');
 }
 const run=async(s,t)=>{const o=await s.run({[s.inputNames[0]]:t});return o[s.outputNames[0]]};
 function tensor(img,mean,std){ // RGBA to planar BGR
@@ -79,11 +80,15 @@ async function line(src,r,k,len,flip){ // the words in one box, and how clear th
   for(let i=0;i<T;i++){let b=0;for(let c=1;c<C;c++)if(d[i*C+c]>d[i*C+b])b=c;if(b&&b!==prev){text+=keys[b]??'';p+=d[i*C+b];n++}prev=b}
   return{text,score:n?p/n:0};
 }
-async function read(bmp,side){
+function even(g,w,h){ // evens out the light: every spot compared with its surroundings, so glare and dark tags both become readable
+  const s=canvas('tiny',w/24|0,h/24|0),b=canvas('blur',w,h);s.imageSmoothingQuality='high';s.drawImage(g.canvas,0,0,s.canvas.width,s.canvas.height);b.imageSmoothingQuality='high';b.drawImage(s.canvas,0,0,w,h);
+  const a=g.getImageData(0,0,w,h),d=a.data,m=b.getImageData(0,0,w,h).data;for(let i=0;i<d.length;i++)if(i%4<3)d[i]=128+(d[i]-m[i])*2.6;g.putImageData(a,0,0);
+}
+async function read(bmp,side,hard){
   const W=bmp.width,H=bmp.height,S=Math.min(1,side/Math.max(W,H)),w=Math.max(32,Math.round(W*S/32)*32),h=Math.max(32,Math.round(H*S/32)*32);
-  const k=W/w,photo=canvas('photo',W,Math.round(h*k)),src=photo.canvas;photo.drawImage(bmp,0,0,src.width,src.height);
+  const k=W/w,photo=canvas('photo',W,Math.round(h*k)),src=photo.canvas;photo.drawImage(bmp,0,0,src.width,src.height);if(hard==='even')even(photo,src.width,src.height);
   const g=canvas('page',w,h);g.drawImage(src,0,0,w,h);
-  const map=await run(det,tensor(g.getImageData(0,0,w,h),[.485,.456,.406],[.229,.224,.225]));
+  const map=await run(hard&&det6||det,tensor(g.getImageData(0,0,w,h),[.485,.456,.406],[.229,.224,.225]));
   const found=boxes(map.data,w,h).sort((a,b)=>b.w*b.h-a.w*a.h).slice(0,10),lines=[];
   for(const r of found){
     const len=Math.min(960,Math.max(48,Math.ceil(r.w/r.h*48)));
@@ -96,6 +101,6 @@ async function read(bmp,side){
   return lines;
 }
 onmessage=async({data})=>{
-  try{if(data.load){await load(data.load);postMessage({ready:true})}else{const t=performance.now(),out=data.whole?{top:await whole(data.frame)}:logo?{logos:await spot(data.frame)}:{lines:await read(data.frame,data.side||736)};data.frame.close();postMessage({...out,ms:performance.now()-t})}}
+  try{if(data.load){await load(data.load);postMessage({ready:true})}else{const t=performance.now(),out=data.whole?{top:await whole(data.frame)}:logo?{logos:await spot(data.frame)}:{lines:await read(data.frame,data.side||736,data.hard)};data.frame.close();postMessage({...out,ms:performance.now()-t})}}
   catch(e){postMessage({error:e.message})}
 };

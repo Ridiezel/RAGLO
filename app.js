@@ -211,15 +211,32 @@ const ask=(w,msg,move)=>w.turn=(w.turn||Promise.resolve()).catch(()=>{}).then(()
 function send(worker,msg,move){return new Promise((ok,no)=>{const t=msg.load?0:setTimeout(()=>no(Error('the reader got stuck')),30000);
   worker.onmessage=({data})=>{if(data.loaded){$('bar').firstChild.style.width=Math.min(4,++parts)/4*100+'%';return}clearTimeout(t);data.error?no(Error(data.error)):ok(data)};
   worker.onerror=e=>{clearTimeout(t);no(Error(e.message||'the reader couldn\u2019t load'))};worker.postMessage(msg,move||[])})}
-let parts=0,looked=0;
-const quit=()=>{wholeOn=false;workers?.forEach(w=>w.terminate());workers=null};
+let parts=0,looked=0,hardOn=false,hardBusy=false,stuck={n:0,sig:null};
+const quit=()=>{wholeOn=hardOn=false;workers?.forEach(w=>w.terminate());workers=null};
 if(mem.get('two',0)==='on')mem.set('two','died');addEventListener('pagehide',()=>{if(mem.get('two',0)==='on')mem.set('two',0)});
 async function boot(){
-  parts=0;$('bar').style.display='block';$('bar').firstChild.style.width='5%';$('status').textContent='Loading the tag reader. The first time is about 50 MB, so use Wi-Fi\u2026';
+  parts=0;$('bar').style.display='block';$('bar').firstChild.style.width='5%';$('status').textContent='Loading the tag reader. The first time is about 60 MB, so use Wi-Fi\u2026';
   await offline;workers=[new Worker('reader.js'),new Worker('reader.js')];await Promise.all([ask(workers[0],{load:'words'}),ask(workers[1],{load:'logos'})]);$('bar').style.display='none';
 }
 async function wake(){ // the part that knows whole tops loads after scanning has started, so it never holds up the tag reader
   if(wholeOn)return;const mine=workers;try{await ask(mine[1],{load:'top'});wholeOn=workers===mine}catch{}
+}
+async function tough(){ // the slower look for hard tags. Downloaded first, so the reader isn't held up while it arrives
+  if(hardOn||mem.get('two',0)==='died')return;const mine=workers;try{const r=await fetch('models/det-6.onnx');if(!r.ok)return;await r.arrayBuffer();if(workers!==mine)return;await ask(mine[0],{load:'hard'});hardOn=workers===mine}catch{}
+}
+// The same tag has stayed in view and nothing came of it: try evened-out light, then closer up, then full detail. Then a few normal looks, and round again.
+function harder(x){
+  const now=Date.now(),known=last&&now-last.t<5000||told&&!told.blank&&now-told.t<5000;if(known||!stuck.sig||gap(stuck.sig,x.sig)>=14){stuck={n:0,sig:x.sig};return''}
+  stuck.sig=x.sig;if(!hardOn||hardBusy||x.move>=8)return'';const redo=stuck.redo;stuck.redo='';if(redo)return redo;return['even','zoom','plain'][(++stuck.n-3)%7]||'';
+}
+async function hardLook(x,how){
+  hardBusy=true;try{
+    const W=x.pic.width,H=x.pic.height,near=how==='zoom',w=Math.round(near?W*(W>H?.45:.62):W),h=Math.round(near?H*(W>H?.5:.35):H),f=await createImageBitmap(x.pic,(W-w)>>1,(H-h)>>1,w,h,near?{resizeWidth:w*2,resizeHeight:h*2,resizeQuality:'high'}:{});toss(x);
+    const{lines}=await ask(workers[0],{frame:f,side:how==='plain'?1280:1088,hard:how},[f]);
+    if(on&&lines.length&&before&&gap(before,x.sig)<14){ // only if that tag is still what the camera sees
+      tell({lines,logos:[]});const hit=identify(lines,DB,WIDE);if(hit&&last?.brand!==hit.brand)stuck.redo=how; // a name seen once: look the same way again to be sure
+    }
+  }finally{hardBusy=false}
 }
 async function extra(){ // a second word reader, started once the first is running. If the page died last time with two, stay with one.
   if((navigator.hardwareConcurrency||2)<4||mem.get('two',0)==='died')return;
@@ -230,6 +247,7 @@ async function extra(){ // a second word reader, started once the first is runni
 }
 let line=Promise.resolve(),run=0;
 async function look(x,w0=workers[0]){ // answers are given in the order the pictures were taken, even when two readers overlap
+  const how=w0===workers[0]?harder(x):'';if(how)return hardLook(x,how);
   const before=line;let done;line=new Promise(r=>done=r);
   try{const r=await words(x,w0);await before;if(r)tell(r)}finally{done()}
 }
@@ -244,7 +262,7 @@ function tell({lines,logos}){
   const hit=identify(lines,DB,WIDE)||readLogo(logos,DB,WIDE);if(hit)seen(hit.logo?hit:{...hit,...readLine(lines,hit.brand)});else plain(lines);
 }
 async function loop(){
-  let fails=0;const me=++run,timer=setInterval(sample,90);shots=[];before=null;glances=[];piece=null;wake().then(()=>on&&run===me&&extra());
+  let fails=0;const me=++run,timer=setInterval(sample,90);shots=[];before=null;glances=[];piece=null;wake().then(()=>{if(on&&run===me){extra();tough()}});
   try{while(on&&run===me){
     const x=pick();
     if(x){idle=prev&&gap(x.sig,prev)<=3?idle+1:0;prev=x.sig;looked=Date.now();
