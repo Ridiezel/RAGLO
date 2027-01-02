@@ -1,6 +1,6 @@
 // What the whole top looks like: its type, color and pattern, which known piece it most resembles, and whether you have saved it before.
 const SHAPES=['jacket','blazer','vest','quarterzip','hoodie','sweater','shirt','polo','tee','tank','none'],COLORS=['black','white','gray','blue','red','green','pink','yellow','beige','brown','purple','orange','multicolor'],PATTERNS=['','striped','checked','floral','graphic','animal print',''];
-const EYE={model:3,type:.5,color:.5,pattern:.6,like:.7,same:.94}; // how sure it has to be
+const EYE={model:4,type:.5,color:.5,pattern:.6,like:.7,same:.94}; // how sure it has to be
 const soft=(a,k=1)=>{const m=Math.max(...a),e=a.map(x=>Math.exp((x-m)*k)),s=e.reduce((x,y)=>x+y);return e.map(x=>x/s)},mean=l=>l[0].map((_,i)=>l.reduce((s,a)=>s+a[i],0)/l.length);
 const unit=v=>{const n=Math.hypot(...v)||1;return v.map(x=>x/n)},dot=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s};
 const pack=v=>{const m=Math.max(...v.map(Math.abs))||1;return btoa(String.fromCharCode(...v.map(x=>Math.round(x/m*127)+128)))},unpack=s=>unit([...atob(s)].map(c=>c.charCodeAt(0)-128));
