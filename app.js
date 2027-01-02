@@ -13,8 +13,15 @@ const offline=navigator.serviceWorker?Promise.race([navigator.serviceWorker.regi
 const LONG='M11 4 5 8 2.5 24 7 25 9 14V28H23V14l2 11 4.5-1L27 8 21 4c-1 3-9 3-10 0z',TEE='M11 5 3.5 9 7 16l2.5-1.5V28h13V14.5L25 16l3.5-7L21 5c-1 3-9 3-10 0z',SLIM='M11 4 9 8c1 4 0 6-2 8v12h18V16c-2-2-3-4-2-8l-2-4c-1 3-9 3-10 0z';
 const ICON={'':['','M16 11V9a3 3 0 1 1 3-3M16 11 3.5 21c-1.6 1.300-.8 3 1 3h23c1.800 0 2.600-1.700 1-3z'],jacket:[LONG,'M16 7v21M11.500 19v4M20.500 19v4'],blazer:[LONG,'M11.500 5 16 17l4.500-12M16 17v11M19 21h2.500'],vest:[SLIM,'M16 7v21M10 20h3M19 20h3'],quarterzip:[LONG,'M16 6v9M10.500 8c3 2 8 2 11 0'],hoodie:[LONG,'M10.500 6c1 7 10 7 11 0M14 11v4M18 11v4M11.500 24l2-4.500h5l2 4.500z'],sweater:[LONG,'M9 25h14M10.500 6.500c2 3 9 3 11 0M12 15l2 2 2-2 2 2 2-2'],shirt:[LONG,'M11.500 5 13 10l3-3 3 3 1.500-5M16 7v21M18.500 15h2.500'],polo:[TEE,'M11.500 5.500 13 11l3-3 3 3 1.500-5.500M16 8v7'],tee:[TEE,''],tank:['M10.500 4v6c0 3-1 4.500-2.500 6v12h16V16c-1.500-1.500-2.500-3-2.500-6V4H19c0 8-6 8-6 0z','']};
 const icon=k=>'<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="'+ICON[k][0]+'"/><path fill="none" stroke="'+(k?'var(--cut)':'currentColor')+'" stroke-width="'+(k?1.5:2.2)+'" stroke-linecap="round" stroke-linejoin="round" d="'+ICON[k][1]+'"/></svg>';
-function setType(k){type=k;for(const b of $('types').children)b.setAttribute('aria-pressed',b.dataset.k===k)}
-for(const[k,n]of[['','Not sure'],...Object.entries(TYPES)]){const b=el('button');b.innerHTML=icon(k);b.append(el('span',n));b.dataset.k=k;b.onclick=()=>{setType(k);if(last){show(last);note(last)}else if(told&&!told.hidden)paint()};$('types').append(b)}setType('');
+// While scanning, the camera fills the screen. Details ('more') and the type picker ('pick') slide up over it, and scanning waits while one is open.
+const page=document.body.classList;
+function sheet(name){page.remove('more','pick');if(name){page.add(name);$(name==='more'?'card':'hold').scrollTop=0}}
+$('kind').onclick=()=>sheet('pick');$('back').onclick=$('shade').onclick=()=>sheet();
+$('flag').onclick=()=>page.contains('scan-on')?sheet('more'):$('card').scrollIntoView({block:'nearest'});
+$('card').addEventListener('click',e=>{if(e.target.closest('button'))sheet()});$('card').addEventListener('focusin',()=>{if(page.contains('scan-on')&&!page.contains('more'))sheet('more')});
+addEventListener('keydown',e=>{if(e.key==='Escape')sheet()});
+function setType(k){type=k;for(const b of $('types').children)b.setAttribute('aria-pressed',b.dataset.k===k);$('kind').innerHTML=icon(k);$('kind').append(el('span',k?TYPES[k].split(' / ')[0]:'What are you holding?'))}
+for(const[k,n]of[['','Not sure'],...Object.entries(TYPES)]){const b=el('button');b.innerHTML=icon(k);b.append(el('span',n));b.dataset.k=k;b.onclick=()=>{sheet();setType(k);if(last){show(last);note(last)}else if(told&&!told.hidden)paint()};$('types').append(b)}setType('');
 for(const k of['cost','want']){$(k).value=mem.get(k,$(k).value);$(k).oninput=()=>{mem.set(k,$(k).value);if(last)show(last)}}
 
 function beep(gem){navigator.vibrate?.([200,80,200]);if(gem){const s=$('stage');s.classList.remove('hit');void s.offsetWidth;s.classList.add('hit');clearTimeout(beep.t);beep.t=setTimeout(()=>s.classList.remove('hit'),1800)}if(!sound)return;if(sound.state!=='running')sound.resume();[880,1320].forEach((f,i)=>{const o=sound.createOscillator(),g=sound.createGain();o.frequency.value=f;g.gain.value=.25;o.connect(g).connect(sound.destination);o.start(sound.currentTime+i*.15);o.stop(sound.currentTime+i*.15+.13)})}
@@ -40,7 +47,7 @@ function scale(lo,hi,mid){ // a price line with what sits at each end
   for(const[n,t]of[lo,hi]){const x=el('div');x.append(el('b',usd(n)),t);d.append(x)}return d}
 const row=(name,money,more)=>{const l=el('li'),b=el('b',money);if(more)b.append(el('small',more));l.append(el('span',name),b);return l};
 // The answer, right on the camera picture, so nobody has to scroll to see the price. It goes away once the top is out of view.
-function flag(level,name,money,more,tag){const f=$('flag');clearTimeout(flag.t);if(level!=='gem')$('stage').classList.remove('hit');f.className=level||'';f.replaceChildren();if(!level)return;f.append(el('b',(tag||WORD[level])+(name?': '+name:'')));if(money)f.append(cash(el('span'),money));if(more)f.append(el('i',more));flag.hold()}
+function flag(level,name,money,more,tag){const f=$('flag');clearTimeout(flag.t);if(level!=='gem')$('stage').classList.remove('hit');f.className=level||'';f.replaceChildren();if(!level)return;f.append(el('b',(tag||WORD[level])+(name?': '+name:'')));if(money)f.append(cash(el('span'),money));if(more)f.append(el('i',more));f.append(el('em','Tap for details'));flag.hold()}
 flag.hold=()=>{if(!$('flag').className)return;clearTimeout(flag.t);flag.t=setTimeout(()=>flag(),8000)};
 function raise(hit,r){flag(r.level,label(hit,r)+kind(),worth(hit,r),r.ends?r.ends.lo.name+' to '+r.ends.hi.name:'')}
 function show(hit){
@@ -116,7 +123,7 @@ function paint(){ // the card for a brand I don't know, or for a top with no rea
   flag('common',what,money,'',tag);const x={id:me.id,level:'common',tag,name:what,money},i=log.findIndex(y=>y.id===me.id);if(i<0)log.unshift(x);else log[i]=x;save();
 }
 
-$('blank').onclick=()=>{told={id:Date.now(),t:0,keys:[],name:'',blank:true};last=null;paint();$('card').scrollIntoView({block:'nearest'})};
+$('blank').onclick=()=>{told={id:Date.now(),t:0,keys:[],name:'',blank:true};last=null;sheet();paint();if(!page.contains('scan-on'))$('card').scrollIntoView({block:'nearest'})};
 
 // Between looks, keep the sharpest picture of each thing the camera passes, so a quick sweep still gets read.
 const small=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d',{willReadFrequently:true})};
@@ -128,7 +135,7 @@ function sharp(){ // edge strength in the middle of the picture, where the tag i
 }
 const toss=x=>x.pic.close();
 async function sample(){
-  if(busy||v.readyState<2||!v.videoWidth||document.hidden)return;busy=true;
+  if(busy||v.readyState<2||!v.videoWidth||document.hidden||page.contains('more')||page.contains('pick'))return;busy=true;
   try{
     tg.drawImage(v,0,0,32,24);const sig=tg.getImageData(0,0,32,24).data,move=before?gap(sig,before):0,now=Date.now();before=sig;
     if(prev&&gap(sig,prev)<=3&&idle>5&&now-looked<1500)return flag.hold(); // nothing has changed since the last few looks; still check now and then, as two tags can look alike
@@ -188,14 +195,14 @@ async function loop(){
 }
 async function camera(){
   v.srcObject?.getTracks().forEach(t=>t.stop());
-  v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}});await v.play();$('stage').classList.add('live');
+  v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}});await v.play();$('stage').classList.add('live');page.add('scan-on');if(!on)$('cam').textContent='Loading\u2026';
   const t=v.srcObject.getVideoTracks()[0],can=t.getCapabilities?.()||{};
   if(can.focusMode?.includes('continuous'))t.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
   $('light').style.display=can.torch?'block':'none';$('light').textContent='Light on';
   try{lock=await navigator.wakeLock?.request('screen')}catch{}
 }
 $('light').onclick=async()=>{const t=v.srcObject?.getVideoTracks()[0],go=$('light').textContent==='Light on';try{await t.applyConstraints({advanced:[{torch:go}]});$('light').textContent=go?'Light off':'Light on'}catch{}};
-function stop(msg){on=false;flag();if(mem.get('two',0)==='on')mem.set('two',0);v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=null;$('stage').classList.remove('live','scan');lock?.release?.();lock=null;$('light').style.display='none';$('bar').style.display='none';$('cam').textContent='Start scanning';$('status').textContent=msg}
+function stop(msg){on=false;flag();if(mem.get('two',0)==='on')mem.set('two',0);v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=null;$('stage').classList.remove('live','scan');sheet();page.remove('scan-on');scrollTo(0,0);lock?.release?.();lock=null;$('light').style.display='none';$('bar').style.display='none';$('cam').textContent='Start scanning';$('status').textContent=msg}
 $('cam').onclick=async()=>{
   if(on)return stop('Stopped.');
   $('cam').disabled=true;
@@ -203,7 +210,7 @@ $('cam').onclick=async()=>{
     sound??=new(window.AudioContext||window.webkitAudioContext)();sound.resume();
     $('status').textContent='Starting camera\u2026';await camera();await prices;
     try{await(ready??=boot())}catch(e){ready=null;quit();throw e}
-    on=true;prev=null;idle=0;$('stage').classList.add('scan');$('cam').textContent='Stop scanning';loop().catch(e=>{ready=null;quit();stop('The reader stopped: '+e.message+'. Tap Start to try again.')});
+    on=true;prev=null;idle=0;$('stage').classList.add('scan');$('cam').textContent='Stop';loop().catch(e=>{ready=null;quit();stop('The reader stopped: '+e.message+'. Tap Start to try again.')});
   }catch(e){stop(e.name==='NotAllowedError'?'I need the camera. Allow it in your browser settings, then tap Start again.':'Couldn\u2019t start: '+(e.message||'check your connection')+'.')}
   $('cam').disabled=false;
 };
